@@ -1,7 +1,7 @@
 // The wardrobe interiors — two sheets, both runs with their doors off, seen standing in the room:
 //   AST-DR-048 (key "wardrobe-interiors")        the LEFT wall, L1 · L2 · L3 (L1 by the bathroom door, L3 by the mirror),
 //                                                 with detail 1, the lit back
-//   AST-DR-050 (key "wardrobe-interiors-right")  the RIGHT wall, R4 · R3 · R2 · R1 (R4 the tunnel bay by the mirror)
+//   AST-DR-050 (key "wardrobe-interiors-right")  the RIGHT wall, R3 · R2 · R1 (owner, 6 Dec: the tunnel bay is drawn later, apart)
 // Rev 3, 6 Dec 2026: on a clean inch grid (drawers 5 / 8 / 12 in, rails 6 ft 6 in, a 4 in plinth); L2 gains a medium drawer,
 // L3's boot space becomes a large drawer (owner). Rev 2, 21 Nov 2026: drawn from the owner's own layout in the wardrobe planner (tools/wardrobe-planner.html), tidied
 // to standard sizes (owner: "if I am messing up some measurements … fix them"): every shelf space in a bay equal, rails
@@ -338,24 +338,23 @@ window.WARDROBE_PLAN = WARDROBE_PLAN;
   // ═══ AST-DR-050 — the right wall ═══
   window.DK.begin("wardrobe-interiors-right");
   out = frame();
-  ["R4", "R3", "R2", "R1"].forEach((id, i) => (out += column(id, 12 + i * 99.5, 99.5, 18)));
-  out += heading(18, 205, "NOTES", "RIGHT WALL · REVISION 2", 278);
+  ["R3", "R2", "R1"].forEach((id, i) => (out += column(id, 12 + i * 96, 96, 18)));
+  out += heading(306, 18, "STANDARD SIZES", "THE SAME IN EVERY CUPBOARD", 100);
+  [["Small drawer", "5\" front"], ["Medium drawer", "8\" front"], ["Large drawer", "1'-0\" front"], ["Shelf / board", "⅞\" thick"],
+   ["Rail", "6'-6\" up"], ["Loft shelf", "7'-2\" up"], ["Plinth", "4\" high"], ["Bay", "9'-0\" high, 2'-3\" deep"]]
+    .forEach(([a, b], i) => (out += text(306, 31 + i * 5.2, a, { size: 2.1, weight: 700 }) + text(340, 31 + i * 5.2, b, { size: 2.1 })));
+  out += heading(18, 205, "NOTES", "RIGHT WALL · REVISION 3", 278);
   notes(18, 215, [
-    ["R4 is the tunnel bay. The tunnel is 7'-0\" high (owner, 21 Nov) — lower than the",
-     "   7'-2\" loft shelf in the other bays — so R4's loft shelf sits at 7'-0\", on the",
-     "   tunnel's head, and its loft is the tallest: 1'-10\" clear.",
-     "The back of R4 is the hidden door, ⅜\" under the head. Five shelves on its face,",
-     "   10¼\" deep, in six equal spaces of 1'-1¼\"; the tunnel's own shelves on its left",
-     "   wall line up with them (the tunnel itself is still to be designed). The bay stays",
-     "   clear to walk through; its doors park by R3, beside a fixed 4\" upright (AST-DR-026)."],
     ["R1 is all shoes: ten sloped shelves with heel rails, 8\" apart from the inside floor;",
      "   2\" is left under the loft. The top two are above 6 ft, for pairs worn less often.",
      "R2 and R3 are daily wear: the rail at 6'-6\" with 3'-5⅛\" of drop for shirts, over",
      "   two large drawers and a medium (R2), or a 2'-0\" trouser pull-out and a medium (R3).",
-     "Drawer fronts SMALL 5\", MEDIUM 8\", LARGE 12\"; bays 3'-1\" wide, 9'-0\" high, 2'-3\"",
+     "Every drawer stack has a fixed board on top, so the drawers run true and hems clear."],
+    ["Drawer fronts SMALL 5\", MEDIUM 8\", LARGE 12\"; bays 3'-1\" wide, 9'-0\" high, 2'-3\"",
      "   deep on a 4\" plinth. Finish, hardware and the lit back as AST-DR-048.",
+     "Heights are from the finished floor to the underside of each piece.",
      "Cupboard names confirmed by the owner (21 Nov): daily wear (R2, R3), shoes (R1)."]], 140);
-  out += titleBlock({ title: "WARDROBE INTERIORS", sub: "Right wall, R4 to R1 · doors off · the tunnel bay", date: "06.12.2026",
-    rev: "2 — the inch grid: 5/8/12 in drawers, rails 6 ft 6 in", dwg: "AST-DR-050", scale: "1:20 @ A3" });
+  out += titleBlock({ title: "WARDROBE INTERIORS", sub: "Right wall, R3 to R1 · doors off", date: "06.12.2026",
+    rev: "3 — R3, R2, R1 on the inch grid", dwg: "AST-DR-050", scale: "1:20 @ A3" });
   window.DRAWINGS["wardrobe-interiors-right"] = { title: "Wardrobe interiors — right wall · AST-DR-050", svg: mono(sheet(out)) };
 })();

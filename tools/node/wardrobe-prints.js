@@ -1,5 +1,6 @@
 // The wardrobe print set (owner, 6 Dec 2026): two A3 wall charts — the left wall and the right wall — and one A4 page
-// for each cupboard (L1 L2 L3 R1 R2 R3 R4), drawn straight from the plan in drawings/wardrobe-interiors.js.
+// for each cupboard (L1 L2 L3 R1 R2 R3), drawn straight from the plan in drawings/wardrobe-interiors.js. The bay by the
+// mirror on the right wall is left out until the owner has designed it; it will get its own A4 page then.
 // Scale 1:12 on every page — one inch on the paper is one foot — so a ruler reads the drawing. Feet and inches only,
 // large figures with small "ft" and "in" after them, colour-keyed fittings and heavy lines and fills, for an embossed
 // (raised) print.
@@ -21,7 +22,7 @@ const P = window.WARDROBE_PLAN;
 const H = 2743.2, CEIL = 2768.6, S = 18, BD = 22, PL = 101.6, TOPI = H - S, HOOK = 60, SC = 12;
 const MOUTH = P.mouth, DOORTOP = MOUTH - 10, DOORW = 790, PACK = 100;
 const IN = 25.4;
-const BAYS = { L: ["L1", "L2", "L3"], R: ["R4", "R3", "R2", "R1"] };   // as you face each wall
+const BAYS = { L: ["L1", "L2", "L3"], R: ["R3", "R2", "R1"] };   // as you face each wall
 const WHERE = { L1: "Left wall · by the bathroom door", L2: "Left wall · the middle", L3: "Left wall · by the mirror",
   R1: "Right wall · by the bedroom wall", R2: "Right wall · second from the bedroom", R3: "Right wall · third from the bedroom",
   R4: "Right wall · by the mirror · the tunnel bay" };
@@ -270,12 +271,12 @@ const specPlain = (spec) => spec.map((p) => p.map((v) => (typeof v === "number" 
 function keyPlan(x, y, w, hi) {
   const W = 2819, D = 3759, k = w / (W + 700), d = 686, X = (v) => x + v * k, Y = (v) => y + v * k, Lb = 2845 / 3, Rb = D / 4;
   let s = rect(X(0), Y(0), W * k, D * k, fs_("#fff", C.ink, 0.35));
-  s += rect(X(W), Y(0), 700 * k, 914 * k, `fill="${C.back}" stroke="${C.mute}" stroke-width="0.25" stroke-dasharray="1 0.7"`);
   s += rect(X((W - 1067) / 2), Y(40), 1067 * k, 90 * k, `fill="${C.soft}"`);
   const bay = (id, bx, by, bw, bh) => rect(X(bx), Y(by), bw * k, bh * k, fs_(hi.includes(id) ? C.teak : "#e9e2d6", "#fff", 0.3)) +
     T(X(bx + bw / 2), Y(by + bh / 2) + 1, id, { size: Math.min(2.6, bw * k * 0.42), anchor: "middle", weight: 700, fill: hi.includes(id) ? "#fff" : C.soft });
   ["L3", "L2", "L1"].forEach((id, i) => (s += bay(id, 0, i * Lb, d, Lb)));
-  ["R4", "R3", "R2", "R1"].forEach((id, i) => (s += bay(id, W - d, i * Rb, d, Rb)));
+  s += rect(X(W - d), Y(0), d * k, Rb * k, fs_("#f1ede6", "#fff", 0.3));
+  ["R3", "R2", "R1"].forEach((id, i) => (s += bay(id, W - d, (i + 1) * Rb, d, Rb)));
   s += T(X(W / 2), Y(420), "MIRROR", { size: 1.7, anchor: "middle", fill: C.mute, weight: 600 });
   s += T(X(W / 2), Y(D - 180), "BEDROOM", { size: 1.7, anchor: "middle", fill: C.mute, weight: 600 });
   return s;
@@ -295,7 +296,7 @@ function footer(pw, ph, dwg, what, n, of, y = ph - 18) {
 const KEY = { drawer: ["Drawer front", C.drawer, C.ink], board: ["Shelf · board ⅞ in", C.board, C.boardEdge], hang: ["Hanging", C.hang, C.clothEdge],
   display: ["Lit display", C.display, C.led], shoes: ["Shoes", C.shoe, C.shoe], loft: ["Loft", C.loft, C.loftEdge], door: ["Hidden door", C.door, C.doorEdge],
   pack: ["Folded doors, parked", C.pack, C.soft], carc: ["Carcase", C.carc, C.ink] };
-const LEGEND_FOR = { L: ["drawer", "board", "hang", "display", "loft", "pack", "carc"], R: ["drawer", "board", "hang", "shoes", "loft", "door", "pack", "carc"] };
+const LEGEND_FOR = { L: ["drawer", "board", "hang", "display", "loft", "pack", "carc"], R: ["drawer", "board", "hang", "shoes", "loft", "carc"] };
 function legend(x, y, cols, cw, size, run) {
   return LEGEND_FOR[run].map((k) => KEY[k]).map(([t, fill, st], i) => {
     const cx = x + (i % cols) * cw, cy = y + Math.floor(i / cols) * (size * 1.9);
@@ -353,11 +354,11 @@ function pageA3(run, n, of) {
   const ids = BAYS[run], pw = 420, ph = 297, ceilY = 40, fy = ceilY + CEIL / SC, gut = 17;
   const widths = ids.map((id) => P.widths[run] / SC);
   const total = ids.length * gut + widths.reduce((a, b) => a + b, 0);
-  const x0 = run === "L" ? 14 : (pw - total) / 2 + 2;
+  const x0 = 14;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${pw} ${ph}" width="${pw}mm" height="${ph}mm"><rect width="${pw}" height="${ph}" fill="#fff"/>`;
   // header
   s += T(12, 20, run === "L" ? "LEFT WALL" : "RIGHT WALL", { size: 12, weight: 700, cond: true, ls: 0.4 });
-  s += T(12, 27.5, run === "L" ? "As you face it, doors off · L1 by the bathroom door, L3 by the mirror" : "As you face it, doors off · R4 the tunnel bay by the mirror, R1 by the bedroom wall", { size: 4.2, fill: C.soft, weight: 500 });
+  s += T(12, 27.5, run === "L" ? "As you face it, doors off · L1 by the bathroom door, L3 by the mirror" : "As you face it, doors off · R1 by the bedroom wall", { size: 4.2, fill: C.soft, weight: 500 });
   s += legend(176, 14.5, 4, 50, 3.6, run);
   s += keyPlan(run === "L" ? 392 : 393, 5, 19, ids);
   // the bays
@@ -401,28 +402,36 @@ function pageA3(run, n, of) {
     s += chainH(BX(0), BX(g.W), fy + 7.5, g.W, "BAY", 3.8);
     bx += P.widths[run] / SC + gut;
   });
-  // the left wall's spare column: sizes and notes
-  if (run === "L") {
+  // the spare column: sizes and notes
+  {
     const cx = 328;
     s += T(cx, 52, "STANDARD SIZES", { size: 5.2, weight: 700, cond: true, ls: 0.3 }) + line(cx, 54, 408, 54, `stroke="${C.ink}" stroke-width="0.4"`);
     [["Small drawer", 5 * IN, " front"], ["Medium drawer", 8 * IN, " front"], ["Large drawer", 12 * IN, " front"], ["Shelf / board", 22, " thick"],
-     ["Rail", 78 * IN, " up"], ["Loft shelf", 86 * IN, " up"], ["Tunnel head (R4)", MOUTH, " up"], ["Plinth", PL, " high"], ["Bay", H, " high · 2 ft 3 in deep"]]
+     ["Rail", 78 * IN, " up"], ["Loft shelf", 86 * IN, " up"], ["Plinth", PL, " high"], ["Bay", H, " high · 2 ft 3 in deep"]]
       .forEach(([t, mm, w], i) => (s += T(cx, 61 + i * 6.6, esc(t), { size: 3.9, weight: 600 }) + T(cx + 37, 61 + i * 6.6, dimT(mm, 3.9) + `<tspan font-weight="500" fill="${C.soft}" font-size="3.3">${esc(w)}</tspan>`, { size: 3.9, fill: C.dim })));
-    s += T(cx, 128, "NOTES", { size: 5.2, weight: 700, cond: true, ls: 0.3 }) + line(cx, 130, 408, 130, `stroke="${C.ink}" stroke-width="0.4"`);
-    ["6 Dec: L2 now has a medium drawer over its",
-     "large one; L3's boot space is a large drawer.",
-     "Every shelf space in a cupboard is equal.",
-     "Drawers soft-close, full-extension; shelves",
-     "adjustable on pins; the board over a drawer",
-     "stack is fixed, so hems and drawers clear it.",
-     "L3's fold-slide doors park along the side by",
-     "L2, so its fittings stop 4 in short of it.",
-     "The lit back takes 2¼ in off the depth.",
-     "Each cupboard has its own A4 page."]
-      .forEach((t, i) => (s += T(cx, 137 + i * 5.4, esc(t), { size: 3.55, fill: C.ink })));
-    s += T(cx, 196, "TO CONFIRM", { size: 3.6, weight: 700, fill: C.red }) + T(cx, 201.6, "What goes in L2's and L3's drawers.", { size: 3.55, fill: C.red });
-  } else {
-    s += T(176, 29.5, "The tunnel is 7 ft high; its inside is still to be designed.", { size: 3.6, fill: C.soft, weight: 600 });
+    s += T(cx, 122, "NOTES", { size: 5.2, weight: 700, cond: true, ls: 0.3 }) + line(cx, 124, 408, 124, `stroke="${C.ink}" stroke-width="0.4"`);
+    const NOTES = run === "L" ? ["6 Dec: L2 now has a medium drawer over its",
+      "large one; L3's boot space is a large drawer.",
+      "Every shelf space in a cupboard is equal.",
+      "Drawers soft-close, full-extension; shelves",
+      "adjustable on pins; the board over a drawer",
+      "stack is fixed, so hems and drawers clear it.",
+      "L3's fold-slide doors park along the side by",
+      "L2, so its fittings stop 4 in short of it.",
+      "The lit back takes 2¼ in off the depth.",
+      "Each cupboard has its own A4 page."]
+      : ["R1 is all shoes: ten sloped shelves with",
+      "heel rails, 8 in apart, 2 in left under the loft.",
+      "R2 and R3 are daily wear: rails at 6 ft 6 in,",
+      "over two large drawers and a medium (R2), or a",
+      "trouser pull-out and a medium (R3).",
+      "Drawers soft-close, full-extension; the board",
+      "over a drawer stack is fixed, so hems and",
+      "drawers clear it.",
+      "The lit back takes 2¼ in off the depth.",
+      "Each cupboard has its own A4 page."];
+    NOTES.forEach((t, i) => (s += T(cx, 131 + i * 5.4, esc(t), { size: 3.55, fill: C.ink })));
+    if (run === "L") s += T(cx, 190, "TO CONFIRM", { size: 3.6, weight: 700, fill: C.red }) + T(cx, 195.6, "What goes in L2's and L3's drawers.", { size: 3.55, fill: C.red });
   }
   s += scaleBar(236, ph - 12.2, 3) + footer(pw, ph, DWG[run], run === "L" ? "Left wall" : "Right wall", n, of, ph - 16) + `</svg>`;
   return s;
@@ -432,7 +441,7 @@ function pageA3(run, n, of) {
 (async () => {
   const shop = process.argv[2];
   const A3 = [pageA3("L", 1, 2), pageA3("R", 2, 2)];
-  const order = ["L1", "L2", "L3", "R1", "R2", "R3", "R4"];
+  const order = ["L1", "L2", "L3", "R1", "R2", "R3"];
   const A4 = order.map((id, i) => pageA4(id, i + 1, order.length));
   const doc = (pages, w, h) => `<!doctype html><html><head><meta charset="utf-8"><style>@page { size: ${w}mm ${h}mm; margin: 0 }
     html, body { margin: 0; padding: 0; background: #fff } .pg { width: ${w}mm; height: ${h}mm; overflow: hidden; break-after: page } .pg:last-child { break-after: auto }
@@ -468,9 +477,9 @@ function pageA3(run, n, of) {
   if (shop) {
     fs.mkdirSync(path.join(shop, "One page each"), { recursive: true });
     fs.copyFileSync(path.join(OUT, "wardrobe-interiors.pdf"), path.join(shop, "A3 — both walls (2 pages).pdf"));
-    fs.copyFileSync(path.join(OUT, "wardrobe-interiors-a4.pdf"), path.join(shop, "A4 — the seven cupboards (7 pages).pdf"));
-    await pdf([A3[0]], 420, 297, path.join(shop, "One page each", "A3 — Left wall (L1 L2 L3).pdf"));
-    await pdf([A3[1]], 420, 297, path.join(shop, "One page each", "A3 — Right wall (R4 R3 R2 R1).pdf"));
+    fs.copyFileSync(path.join(OUT, "wardrobe-interiors-a4.pdf"), path.join(shop, `A4 — the ${order.length === 6 ? "six" : order.length} cupboards (${order.length} pages).pdf`));
+    await pdf([A3[0]], 420, 297, path.join(shop, "One page each", `A3 — Left wall (${BAYS.L.join(" ")}).pdf`));
+    await pdf([A3[1]], 420, 297, path.join(shop, "One page each", `A3 — Right wall (${BAYS.R.join(" ")}).pdf`));
     for (let i = 0; i < order.length; i++) await pdf([A4[i]], 210, 297, path.join(shop, "One page each", `A4 — ${order[i]} ${P.bays[order[i]].label.replace(/&/g, "and")}.pdf`));
   }
   await b.close();
