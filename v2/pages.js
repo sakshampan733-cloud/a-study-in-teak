@@ -305,7 +305,7 @@ function sheets(list) {
   // the large-print sets (tools/node/print-drawings.js): a drawing's sheets together — desk + details + 3D, vanity C + its drawer
   const fam = (k) => k.replace(/-(details|3d)$/, ""), fams = {}, PS = window.PRINTSETS || {};
   ds.forEach((k) => { (fams[fam(k)] = fams[fam(k)] || []).push(k); });
-  const pdfs = (f) => `<a class="btn" href="../cad/print/${f}.pdf" download>A3 PDF</a><a class="btn" href="../cad/print/${f}-a4.pdf" download>A4 PDF</a>`;
+  const pdfs = (f) => { const n = PS[f]?.pdfNames || ["A3 PDF", "A4 PDF"]; return `<a class="btn" href="../cad/print/${f}.pdf" download>${n[0]}</a><a class="btn" href="../cad/print/${f}-a4.pdf" download>${n[1]}</a>`; };
   const sets = Object.entries(fams).filter(([f]) => PS[f]).map(([f, v]) => `<div class="ps-row"><b>${esc(window.DRAWINGS[v[0]].title.split(" · ")[0].replace(/ — General arrangement$/, ""))}</b><span class="mono">${v.length > 1 ? `${v.length} sheets · ` : ""}${PS[f].pages} pages</span><span class="ps-btns"><button class="btn steel" data-print="${f}">Read</button>${pdfs(f)}</span></div>`).join("");
   return `${sets ? `<div class="cad-links set-links ps"><div class="ps-head"><span class="mono">Large print · for the carpenter</span><span class="ps-key"><i class="k-red"></i>dimension lines <i class="k-green"></i>sizes, feet &amp; inches</span></div>${sets}</div>` : ""}<div class="sheets">${ds.map((d) => {
     const D = window.DRAWINGS[d], [name, code] = D.title.split(" · "), f = fam(d), at = PS[f] ? PS[f].starts[PS[f].keys.indexOf(d)] || 0 : 0;
@@ -612,8 +612,8 @@ function openPrint(f, at) {
   const S = window.PRINTSETS[f], lb = $("#lightbox"), name = window.DRAWINGS[S.keys[0]].title.split(" · ")[0].replace(/ — General arrangement$/, "");
   const src = (i) => `../cad/print/${f}-${String(i + 1).padStart(2, "0")}.webp`;
   lb.innerHTML = `<div class="lb-bar"><span class="mono" style="font-size:11px;color:var(--dim)">${esc(name)} · large print · ${S.pages} pages</span>
-    <div class="grp"><a class="btn" href="../cad/print/${f}.pdf" download>A3 PDF</a><a class="btn" href="../cad/print/${f}-a4.pdf" download>A4 PDF</a><button class="btn" data-pz="-">−</button><button class="btn" data-pz="+">+</button><button class="btn" data-z="x">Close</button></div></div>
-    <div class="pv-body" data-lenis-prevent><div class="pv-pages">${Array.from({ length: S.pages }, (_, i) => `<figure class="pv-page" id="pv-${i}"><img src="${src(i)}" alt="Page ${i + 1} of ${S.pages}" width="1985" height="1404" loading="${Math.abs(i - at) < 2 ? "eager" : "lazy"}" decoding="async"></figure>`).join("")}</div></div>`;
+    <div class="grp"><a class="btn" href="../cad/print/${f}.pdf" download>${(S.pdfNames || ["A3 PDF"])[0]}</a><a class="btn" href="../cad/print/${f}-a4.pdf" download>${(S.pdfNames || [, "A4 PDF"])[1]}</a><button class="btn" data-pz="-">−</button><button class="btn" data-pz="+">+</button><button class="btn" data-z="x">Close</button></div></div>
+    <div class="pv-body" data-lenis-prevent><div class="pv-pages">${Array.from({ length: S.pages }, (_, i) => `<figure class="pv-page${(S.orient || [])[i] === "p" ? " tall" : ""}" id="pv-${i}"><img src="${src(i)}" alt="Page ${i + 1} of ${S.pages}" width="${(S.orient || [])[i] === "p" ? 1404 : 1985}" height="${(S.orient || [])[i] === "p" ? 1985 : 1404}" loading="${Math.abs(i - at) < 2 ? "eager" : "lazy"}" decoding="async"></figure>`).join("")}</div></div>`;
   lb.hidden = false;
   document.documentElement.classList.add("pv-open");
   window.__lenis?.stop();                                    // the page's smooth scroll would otherwise swallow the wheel and touch

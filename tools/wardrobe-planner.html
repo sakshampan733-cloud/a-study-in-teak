@@ -231,6 +231,7 @@ kbd { font: 10px var(--mono); border: 1px solid var(--line2); border-bottom-widt
         <select id="setOut"></select>
         <label for="snapSel">Snap</label>
         <select id="snapSel">
+          <option value="25.4">Whole inches</option>
           <option value="32">32 mm hole system (shelf pins)</option>
           <option value="10">10 mm</option>
           <option value="0">Off — free</option>
@@ -317,17 +318,17 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 // MEASUREMENTS — from the repo, not guessed. mm throughout; z is up from the floor.
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 const M = {
-  H: 2743,          // 9 ft 0 in — top of the wardrobes (AST-DR-023 hWd, AST-DR-025 H, AST-DR-048 H)
-  ceil: 2769,       // 9 ft 1 in — the plain ceiling over both runs (AST-DR-023 hSide)
+  H: 2743.2,        // 9 ft 0 in — top of the wardrobes (AST-DR-023 hWd, AST-DR-025 H, AST-DR-048 H)
+  ceil: 2768.6,     // 9 ft 1 in — the plain ceiling over both runs (AST-DR-023 hSide)
   depth: 686,       // 2 ft 3 in — carcase depth (AST-DR-023 wd.d, AST-DR-025, AST-DR-048 D)
   side: 18, top: 18, board: 22,   // AST-DR-048: 18 sides and top, 22 shelves
-  plinth: 100,      // AST-DR-048: the inside floor sits on a 100 plinth
-  loft: 2183,       // AST-DR-048: loft shelf at 7 ft 2 in, one open space above it
+  plinth: 101.6,    // a 4 in plinth (AST-DR-048 rev 3, the inch grid)
+  loft: 2184.4,     // AST-DR-048: loft shelf at 7 ft 2 in, one open space above it
   door: 22,         // wardrobe2.py: the carcase stops 22 inside the doors
   litBack: 58,      // wardrobe2.py / AST-DR-048 detail 1: the opal lit back takes 55, 58 with its air
   airFront: 4,      // wardrobe2.py: 4 clear of the doors
   pack: 100,        // AST-DR-026 / data.js: the parked fold-slide pair takes ~3 in; stop fittings ~4 in short of that side
-  mouth: 2134,      // the tunnel is 7 ft 0 in high (owner, 21 Nov) — R4's loft starts there, lower than the 2,183 of the rest
+  mouth: 2133.6,    // the tunnel is 7 ft 0 in high (owner, 21 Nov) — R4's loft starts there, lower than the 2,183 of the rest
   doorShelf: 260,   // data.js "The Hidden Door": shelves 10¼ in deep on the door
   doorShelfW: 790,  // furnish.py: 2 ft 8 in (810) door, its shelves 790 wide; a fixed 4 in upright beside it
   reach: 2000,      // the owner is 5 ft 9 in: a rail above 2,000 needs a step
@@ -381,8 +382,8 @@ const T = {
               desc: "A wardrobe lift: a high rail on arms that swings down to you, so the space up high is usable. Made for bays 830–1,150 wide." },
   carousel: { name: "Carousel", group: "hang", h: 1500, min: 900, max: 2100, pref: "bottom", tag: "showroom",
               desc: "A turning pole with hook arms for bags, belts and scarves, as the showroom photo. In a 3 ft bay the arms reach about 290 each way." },
-  drawer:   { name: "Drawer", group: "drawers", h: 200, min: 90, max: 450, pref: "bottom", opts: { lock: false, velvet: false },
-              desc: "Soft-close, full-extension. Small 120 for accessories, medium 200, large 300 for knitwear and cushion covers." },
+  drawer:   { name: "Drawer", group: "drawers", h: 203.2, min: 90, max: 450, pref: "bottom", opts: { lock: false, velvet: false },
+              desc: "Soft-close, full-extension. Small 5 in for accessories, medium 8 in, large 12 in for knitwear and cushion covers." },
   jewel:    { name: "Jewellery & watch drawer", short: "Jewellery drawer", group: "drawers", h: 120, min: 100, max: 180, pref: 950, tag: "showroom",
               opts: { glassLid: true, lock: true },
               desc: "A shallow drawer with a fitted leather tray, watch cushions and a glass lid, as the showroom photo; lockable." },
@@ -412,7 +413,7 @@ const GROUPS = [["hang", "Hanging"], ["shelves", "Shelves & display"], ["drawers
 const PALETTE = [
   ["shortHang"], ["longHang"], ["pullDown"], ["carousel"],
   ["shelf"], ["pullShelf"], ["display"], ["watch"],
-  ["drawer", { h: 120, label: "Small drawer", sub: "accessories" }], ["drawer", { h: 200, label: "Medium drawer" }], ["drawer", { h: 300, label: "Large drawer" }],
+  ["drawer", { h: 127, label: "Small drawer", sub: "accessories · 5 in" }], ["drawer", { h: 203.2, label: "Medium drawer", sub: "8 in" }], ["drawer", { h: 304.8, label: "Large drawer", sub: "12 in" }],
   ["jewel"], ["ironing"],
   ["trouser"], ["laundry"],
   ["shoeTilt"], ["shoeRack"], ["boots"],
@@ -424,7 +425,7 @@ const DRAWERS = new Set(["drawer", "jewel", "ironing"]);
 const PULLOUTS = new Set(["pullShelf", "trouser", "laundry", "shoeTilt"]);
 const LABELS = ["Shoes", "Linen & cushions", "Daily wear", "Winter", "Suits", "Long clothes", "Perfume", "Accessories", "Folded clothes", "Bags"];
 
-function drawerSize(h) { return h <= 150 ? "small" : h <= 250 ? "medium" : h <= 330 ? "large" : "deep"; }
+function drawerSize(h) { return h <= 160 ? "small" : h <= 250 ? "medium" : h <= 360 ? "large" : "deep"; }
 function fitName(f, long) {
   const t = T[f.type];
   if (f.type === "drawer") return `${drawerSize(f.h)[0].toUpperCase()}${drawerSize(f.h).slice(1)} drawer`;
@@ -462,7 +463,7 @@ function freshState(kind) {
   const bays = {};
   if (kind === "drawn" && window.WARDROBE_PLAN) return normalise({ setOut: window.WARDROBE_PLAN.setOut, bays: clone(window.WARDROBE_PLAN.bays) });
   if (kind === "approved") Object.assign(bays, approvedBays()); else ORDER.forEach((id) => (bays[id] = emptyBay(id)));
-  return { v: 1, setOut: "drawings", units: "both", snap: 32, clothes: true, sel: "L1", collapsed: false, bays };
+  return { v: 1, setOut: "drawings", units: "both", snap: 25.4, clothes: true, sel: "L1", collapsed: false, bays };
 }
 let state = load() || freshState(window.PLANNER_SHARED && window.WARDROBE_PLAN ? "drawn" : "empty");   // the shared copy opens on the drawn plan
 const ui = { fit: null, drag: null, palDrag: null, typing: false };
@@ -476,7 +477,7 @@ function normalise(s) {
   const out = freshState("empty");
   out.setOut = SETOUT[s.setOut] ? s.setOut : "drawings";
   out.units = ["both", "ftin", "mm"].includes(s.units) ? s.units : "both";
-  out.snap = [0, 10, 32].includes(+s.snap) ? +s.snap : 32;
+  out.snap = [0, 10, 25.4, 32].includes(+s.snap) ? +s.snap : 25.4;
   out.clothes = s.clothes !== false; out.collapsed = !!s.collapsed;
   out.sel = ORDER.includes(s.sel) ? s.sel : "L1";
   ORDER.forEach((id) => {

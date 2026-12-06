@@ -302,6 +302,7 @@ html.pv-open, html.pv-open body { overflow: hidden; }
 .pv-pages { --pz: 1; width: calc(min(1400px, 100%) * var(--pz)); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; padding-bottom: 24px; }
 .pv-page { margin: 0; background: #fff; border-radius: 4px; overflow: hidden; aspect-ratio: 1985 / 1404; box-shadow: 0 2px 18px rgba(0,0,0,.35); }
 .pv-page img { display: block; width: 100%; height: auto; }
+.pv-page.tall { aspect-ratio: 1404 / 1985; width: 70.7%; align-self: center; }   /* an A4 page, upright */
 @media (max-width: 640px) { .lb-bar { padding: 12px 16px; flex-wrap: wrap; } .lb-bar .grp { flex-wrap: wrap; } }
 .lb-inner svg { width: 100%; height: auto; display: block; background: #fff; border-radius: 6px; }
 body.sheets-dark .lb-inner.is-dwg svg { filter: invert(1) hue-rotate(180deg) brightness(.93); }

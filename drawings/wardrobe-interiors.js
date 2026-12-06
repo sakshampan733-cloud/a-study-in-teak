@@ -2,9 +2,10 @@
 //   AST-DR-048 (key "wardrobe-interiors")        the LEFT wall, L1 · L2 · L3 (L1 by the bathroom door, L3 by the mirror),
 //                                                 with detail 1, the lit back
 //   AST-DR-050 (key "wardrobe-interiors-right")  the RIGHT wall, R4 · R3 · R2 · R1 (R4 the tunnel bay by the mirror)
-// Rev 2, 21 Nov 2026: drawn from the owner's own layout in the wardrobe planner (tools/wardrobe-planner.html), tidied
+// Rev 3, 6 Dec 2026: on a clean inch grid (drawers 5 / 8 / 12 in, rails 6 ft 6 in, a 4 in plinth); L2 gains a medium drawer,
+// L3's boot space becomes a large drawer (owner). Rev 2, 21 Nov 2026: drawn from the owner's own layout in the wardrobe planner (tools/wardrobe-planner.html), tidied
 // to standard sizes (owner: "if I am messing up some measurements … fix them"): every shelf space in a bay equal, rails
-// down to 6 ft 6¾ in, a fixed board over every drawer stack, the loft shelf at 7 ft 2 in — and the tunnel 7 ft 0 in high
+// down to 6 ft 6 in, a fixed board over every drawer stack, the loft shelf at 7 ft 2 in — and the tunnel 7 ft 0 in high
 // (owner, 21 Nov), so R4's loft starts lower and is taller than the rest.
 // The plan below is the one source: these sheets, the planner's "Start from the drawn plan", and the Blender model
 // (tools/walk/furnish.py, the tunnel door's shelves) all read it. Real units mm, z up from the floor.
@@ -13,52 +14,53 @@ window.DRAWINGS = window.DRAWINGS || {};
 
 // PLAN-START
 const WARDROBE_PLAN = {
-  "v": 1, "rev": "2 — 21 Nov 2026", "setOut": "drawings", "mouth": 2134,
+  "v": 1, "rev": "3 — 6 Dec 2026", "setOut": "drawings", "mouth": 2133.6,
   "widths": { "L": 948.33, "R": 939.75 },
   "bays": {
-    "L1": { "label": "Linen", "note": "Blankets, bed sheets, cushions and cushion covers.", "lit": true, "edgeLed": false, "sensor": false, "fits": [
-      { "id": "L1d1", "type": "drawer", "z": 100, "h": 400, "label": "bed sheets", "opts": {} },
-      { "id": "L1d2", "type": "drawer", "z": 500, "h": 400, "label": "cushion covers", "opts": {} },
-      { "id": "L1s1", "type": "shelf", "z": 900, "h": 22, "label": "blankets", "opts": {} },
-      { "id": "L1s2", "type": "shelf", "z": 1328, "h": 22, "label": "blankets", "opts": {} },
-      { "id": "L1s3", "type": "shelf", "z": 1756, "h": 22, "label": "cushions", "opts": {} },
-      { "id": "L1lo", "type": "loft", "z": 2183, "h": 22, "label": "spare bedding", "opts": {} } ] },
-    "L2": { "label": "Suits & long clothes", "note": "", "lit": true, "edgeLed": false, "sensor": false, "fits": [
-      { "id": "L2d1", "type": "drawer", "z": 100, "h": 400, "label": "", "opts": {} },
-      { "id": "L2s1", "type": "shelf", "z": 500, "h": 22, "label": "top of the drawer", "opts": {} },
-      { "id": "L2h1", "type": "longHang", "z": 522, "h": 1538, "label": "suits, coats, kurtas", "opts": { "led": false } },
-      { "id": "L2lo", "type": "loft", "z": 2183, "h": 22, "label": "", "opts": {} } ] },
-    "L3": { "label": "Perfume display", "note": "", "lit": false, "edgeLed": true, "sensor": false, "fits": [
-      { "id": "L3b1", "type": "boots", "z": 100, "h": 420, "label": "boots", "opts": {} },
-      { "id": "L3d1", "type": "drawer", "z": 520, "h": 200, "label": "", "opts": {} },
-      { "id": "L3d2", "type": "drawer", "z": 720, "h": 400, "label": "", "opts": {} },
-      { "id": "L3d3", "type": "drawer", "z": 1120, "h": 120, "label": "", "opts": {} },
-      { "id": "L3p1", "type": "display", "z": 1240, "h": 640, "label": "perfumes", "opts": { "lit": true, "risers": 0, "glass": false } },
-      { "id": "L3s1", "type": "shelf", "z": 1880, "h": 22, "label": "top of the display", "opts": {} },
-      { "id": "L3lo", "type": "loft", "z": 2183, "h": 22, "label": "", "opts": {} } ] },
-    "R1": { "label": "Shoes", "note": "", "lit": true, "edgeLed": false, "sensor": false, "fits": [
-      { "id": "R1r1", "type": "shoeRack", "z": 100, "h": 2083, "label": "shoes", "opts": {} },
-      { "id": "R1lo", "type": "loft", "z": 2183, "h": 22, "label": "", "opts": {} } ] },
-    "R2": { "label": "Daily wear", "note": "", "lit": true, "edgeLed": false, "sensor": false, "fits": [
-      { "id": "R2d1", "type": "drawer", "z": 100, "h": 350, "label": "", "opts": {} },
-      { "id": "R2d2", "type": "drawer", "z": 450, "h": 350, "label": "", "opts": {} },
-      { "id": "R2d3", "type": "drawer", "z": 800, "h": 200, "label": "", "opts": {} },
-      { "id": "R2s1", "type": "shelf", "z": 1000, "h": 22, "label": "top of the drawers", "opts": {} },
-      { "id": "R2h1", "type": "shortHang", "z": 1022, "h": 1038, "label": "shirts, T-shirts", "opts": { "led": false } },
-      { "id": "R2lo", "type": "loft", "z": 2183, "h": 22, "label": "", "opts": {} } ] },
-    "R3": { "label": "Daily wear", "note": "", "lit": true, "edgeLed": false, "sensor": false, "fits": [
-      { "id": "R3t1", "type": "trouser", "z": 100, "h": 700, "label": "trousers", "opts": { "glassTray": false } },
-      { "id": "R3d1", "type": "drawer", "z": 800, "h": 200, "label": "", "opts": {} },
-      { "id": "R3s1", "type": "shelf", "z": 1000, "h": 22, "label": "top of the drawer", "opts": {} },
-      { "id": "R3h1", "type": "shortHang", "z": 1022, "h": 1038, "label": "shirts, T-shirts", "opts": { "led": false } },
-      { "id": "R3lo", "type": "loft", "z": 2183, "h": 22, "label": "", "opts": {} } ] },
-    "R4": { "label": "Tunnel door", "note": "", "lit": false, "edgeLed": false, "sensor": false, "fits": [
-      { "id": "R4s1", "type": "shelf", "z": 337.3, "h": 22, "label": "", "opts": {} },
-      { "id": "R4s2", "type": "shelf", "z": 696.7, "h": 22, "label": "", "opts": {} },
-      { "id": "R4s3", "type": "shelf", "z": 1056, "h": 22, "label": "", "opts": {} },
-      { "id": "R4s4", "type": "shelf", "z": 1415.3, "h": 22, "label": "", "opts": {} },
-      { "id": "R4s5", "type": "shelf", "z": 1774.7, "h": 22, "label": "", "opts": {} },
-      { "id": "R4lo", "type": "loft", "z": 2134, "h": 22, "label": "", "opts": {} } ] }
+    "L1": {"label": "Linen", "note": "Blankets, bed sheets, cushions and cushion covers.", "lit": true, "edgeLed": false, "sensor": false, "fits": [
+      {"id": "L1d1", "type": "drawer", "z": 101.6, "h": 304.8, "label": "bed sheets", "opts": {}},
+      {"id": "L1d2", "type": "drawer", "z": 406.4, "h": 304.8, "label": "cushion covers", "opts": {}},
+      {"id": "L1s1", "type": "shelf", "z": 711.2, "h": 22, "label": "blankets", "opts": {}},
+      {"id": "L1s2", "type": "shelf", "z": 1202.27, "h": 22, "label": "blankets", "opts": {}},
+      {"id": "L1s3", "type": "shelf", "z": 1693.33, "h": 22, "label": "cushions", "opts": {}},
+      {"id": "L1lo", "type": "loft", "z": 2184.4, "h": 22, "label": "spare bedding", "opts": {}} ] },
+    "L2": {"label": "Suits & long clothes", "note": "", "lit": true, "edgeLed": false, "sensor": false, "fits": [
+      {"id": "L2d1", "type": "drawer", "z": 101.6, "h": 304.8, "label": "", "opts": {}},
+      {"id": "L2d2", "type": "drawer", "z": 406.4, "h": 203.2, "label": "", "opts": {}},
+      {"id": "L2s1", "type": "shelf", "z": 609.6, "h": 22, "label": "top of the drawers", "opts": {}},
+      {"id": "L2h1", "type": "longHang", "z": 631.6, "h": 1409.6, "label": "suits, coats, kurtas", "opts": {"led": false}},
+      {"id": "L2lo", "type": "loft", "z": 2184.4, "h": 22, "label": "", "opts": {}} ] },
+    "L3": {"label": "Perfume display", "note": "", "lit": false, "edgeLed": true, "sensor": false, "fits": [
+      {"id": "L3d0", "type": "drawer", "z": 101.6, "h": 304.8, "label": "", "opts": {}},
+      {"id": "L3d1", "type": "drawer", "z": 406.4, "h": 203.2, "label": "", "opts": {}},
+      {"id": "L3d2", "type": "drawer", "z": 609.6, "h": 304.8, "label": "", "opts": {}},
+      {"id": "L3d3", "type": "drawer", "z": 914.4, "h": 127.0, "label": "", "opts": {}},
+      {"id": "L3p1", "type": "display", "z": 1041.4, "h": 631.6, "label": "perfumes", "opts": {"lit": true, "risers": 0, "glass": false}},
+      {"id": "L3s1", "type": "shelf", "z": 1673.0, "h": 22, "label": "top of the display", "opts": {}},
+      {"id": "L3lo", "type": "loft", "z": 2184.4, "h": 22, "label": "", "opts": {}} ] },
+    "R1": {"label": "Shoes", "note": "", "lit": true, "edgeLed": false, "sensor": false, "fits": [
+      {"id": "R1r1", "type": "shoeRack", "z": 101.6, "h": 2032.0, "label": "shoes", "opts": {}},
+      {"id": "R1lo", "type": "loft", "z": 2184.4, "h": 22, "label": "", "opts": {}} ] },
+    "R2": {"label": "Daily wear", "note": "", "lit": true, "edgeLed": false, "sensor": false, "fits": [
+      {"id": "R2d1", "type": "drawer", "z": 101.6, "h": 304.8, "label": "", "opts": {}},
+      {"id": "R2d2", "type": "drawer", "z": 406.4, "h": 304.8, "label": "", "opts": {}},
+      {"id": "R2d3", "type": "drawer", "z": 711.2, "h": 203.2, "label": "", "opts": {}},
+      {"id": "R2s1", "type": "shelf", "z": 914.4, "h": 22, "label": "top of the drawers", "opts": {}},
+      {"id": "R2h1", "type": "shortHang", "z": 936.4, "h": 1104.8, "label": "shirts, T-shirts", "opts": {"led": false}},
+      {"id": "R2lo", "type": "loft", "z": 2184.4, "h": 22, "label": "", "opts": {}} ] },
+    "R3": {"label": "Daily wear", "note": "", "lit": true, "edgeLed": false, "sensor": false, "fits": [
+      {"id": "R3t1", "type": "trouser", "z": 101.6, "h": 609.6, "label": "trousers", "opts": {"glassTray": false}},
+      {"id": "R3d1", "type": "drawer", "z": 711.2, "h": 203.2, "label": "", "opts": {}},
+      {"id": "R3s1", "type": "shelf", "z": 914.4, "h": 22, "label": "top of the drawer", "opts": {}},
+      {"id": "R3h1", "type": "shortHang", "z": 936.4, "h": 1104.8, "label": "shirts, T-shirts", "opts": {"led": false}},
+      {"id": "R3lo", "type": "loft", "z": 2184.4, "h": 22, "label": "", "opts": {}} ] },
+    "R4": {"label": "Tunnel door", "note": "", "lit": false, "edgeLed": false, "sensor": false, "fits": [
+      {"id": "R4s1", "type": "shelf", "z": 337.27, "h": 22, "label": "", "opts": {}},
+      {"id": "R4s2", "type": "shelf", "z": 696.53, "h": 22, "label": "", "opts": {}},
+      {"id": "R4s3", "type": "shelf", "z": 1055.8, "h": 22, "label": "", "opts": {}},
+      {"id": "R4s4", "type": "shelf", "z": 1415.07, "h": 22, "label": "", "opts": {}},
+      {"id": "R4s5", "type": "shelf", "z": 1774.33, "h": 22, "label": "", "opts": {}},
+      {"id": "R4lo", "type": "loft", "z": 2133.6, "h": 22, "label": "", "opts": {}} ] }
   }
 };
 // PLAN-END
@@ -67,7 +69,7 @@ window.WARDROBE_PLAN = WARDROBE_PLAN;
 (function () {
   const { INK, THIN, f, text, view, chainH, chainV, labels, heading, frame, titleBlock, sheet, mmToFt } = window.DK;
   const P = window.WARDROBE_PLAN;
-  const H = 2743, CEIL = 2769, S = 18, BD = 22, PL = 100, TOPI = H - S, HOOK = 60, SC = 20;
+  const H = 2743.2, CEIL = 2768.6, S = 18, BD = 22, PL = 101.6, TOPI = H - S, HOOK = 60, SC = 20;   // 9 ft 0, 9 ft 1, a 4 in plinth
   const MOUTH = P.mouth, DOORTOP = MOUTH - 10, DOORW = 790, PACK = 100;   // tunnel head; the hidden door ⅜ in under it; AST-DR-026's parked pair
   const ft = (mm) => mmToFt(mm);
   const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -77,7 +79,7 @@ window.WARDROBE_PLAN = WARDROBE_PLAN;
   const NAME = { loft: "LOFT SHELF", shelf: "SHELF", display: "DISPLAY SHELF, LIT", longHang: "LONG HANGING", shortHang: "SHORT HANGING",
     trouser: "TROUSER PULL-OUT", shoeRack: "SLOPED SHOE SHELVES", boots: "BOOT SPACE", pullShelf: "PULL-OUT SHELF", jewel: "JEWELLERY DRAWER",
     ironing: "IRONING-BOARD DRAWER", laundry: "LAUNDRY PULL-OUT", shoeTilt: "TILTING SHOE TRAYS", watch: "WATCH DISPLAY", pullDown: "PULL-DOWN RAIL", carousel: "CAROUSEL" };
-  const nameOf = (f_) => f_.type === "drawer" ? (f_.h <= 150 ? "SMALL DRAWER" : f_.h <= 250 ? "MEDIUM DRAWER" : f_.h <= 330 ? "LARGE DRAWER" : "DEEP DRAWER")
+  const nameOf = (f_) => f_.type === "drawer" ? (f_.h <= 160 ? "SMALL DRAWER" : f_.h <= 250 ? "MEDIUM DRAWER" : f_.h <= 360 ? "LARGE DRAWER" : "DEEP DRAWER")
     : f_.type === "shelf" && /^top of/.test(f_.label) ? "FIXED BOARD" : NAME[f_.type] || f_.type.toUpperCase();
 
   function geo(id) {
@@ -312,48 +314,48 @@ window.WARDROBE_PLAN = WARDROBE_PLAN;
    "for both runs. L3 has none: its display has its",
    "own LED strip, and the door edge is lit."]
     .forEach((n, i) => (out += text(306, 146 + i * 3.9, n, { size: 1.72 })));
-  out += heading(18, 205, "NOTES", "LEFT WALL · REVISION 2", 278);
+  out += heading(18, 205, "NOTES", "LEFT WALL · REVISION 3", 278);
   notes(18, 215, [
-    ["Drawn from the owner's own layout in the wardrobe planner (21 Nov), tidied to",
-     "standard sizes. The arrangement is the owner's; only the measurements moved:",
-     "   every shelf space in a bay is equal — L1's three are 1'-4\" each over its drawers;",
-     "   rails come down to 6'-6¾\", in reach without a step (they were at 6'-11½\");",
-     "   a fixed board sits on every drawer stack, so the drawers run true and hems clear;",
-     "   the loft shelf is at 7'-2\" in every bay here (L1's had slipped to 7'-0½\").",
-     "Each bay is 3'-1¼\" wide, 9'-0\" high and 2'-3\" deep; inside, 3'-0\" × 1'-11¾\"",
-     "   with the lit back. The loft above is one open space, reached from a step stool."],
+    ["The owner's own layout (planner, 21 Nov; changes 6 Dec), set on a clean inch grid:",
+     "   drawer fronts in three sizes — SMALL 5\", MEDIUM 8\", LARGE 12\" — each can move ½\"",
+     "   on site to suit the build; every shelf space in a bay equal (L1's three, 1'-6½\");",
+     "   rails at 6'-6\", in reach without a step; the loft shelf at 7'-2\" in every bay here;",
+     "   a fixed board on top of every drawer stack, so drawers run true and hems clear.",
+     "6 Dec: L2 has a medium drawer over its large one; L3's boot space is now a large drawer.",
+     "Each bay is 3'-1⅜\" wide, 9'-0\" high and 2'-3\" deep on a 4\" plinth; inside, 2'-11⅞\"",
+     "   × 1'-11¾\" with the lit back. The loft above is one open space, from a step stool."],
     ["L3 is the end bay by the mirror. Its fold-slide doors (AST-DR-026) park along",
      "   the side by L2, so its fittings stop 4\" short of that side.",
-     "Heights are from the finished floor. The plinth is 4\"; the inside floor is on it.",
+     "Heights are from the finished floor to the underside of each piece.",
      "Rails, drawers and boards are the same on the right wall: AST-DR-050.",
      "Cupboard names confirmed by the owner (21 Nov): linen, suits and long clothes,",
      "   the perfume display.",
      "TO CONFIRM — what goes in L2's and L3's drawers; L1's are named from the brief."]], 140);
-  out += titleBlock({ title: "WARDROBE INTERIORS", sub: "Left wall, L1 to L3 · doors off · the lit back", date: "21.11.2026",
-    rev: "2 — from the owner's planner, 21 Nov: even shelves, rails in reach", dwg: "AST-DR-048", scale: "1:20 AND 1:5 @ A3" });
+  out += titleBlock({ title: "WARDROBE INTERIORS", sub: "Left wall, L1 to L3 · doors off · the lit back", date: "06.12.2026",
+    rev: "3 — inch grid; L2 medium drawer; L3 large drawer for the boots", dwg: "AST-DR-048", scale: "1:20 AND 1:5 @ A3" });
   window.DRAWINGS["wardrobe-interiors"] = { title: "Wardrobe interiors — left wall · AST-DR-048", svg: mono(sheet(out)) };
 
   // ═══ AST-DR-050 — the right wall ═══
   window.DK.begin("wardrobe-interiors-right");
   out = frame();
   ["R4", "R3", "R2", "R1"].forEach((id, i) => (out += column(id, 12 + i * 99.5, 99.5, 18)));
-  out += heading(18, 205, "NOTES", "RIGHT WALL · REVISION 1", 278);
+  out += heading(18, 205, "NOTES", "RIGHT WALL · REVISION 2", 278);
   notes(18, 215, [
     ["R4 is the tunnel bay. The tunnel is 7'-0\" high (owner, 21 Nov) — lower than the",
      "   7'-2\" loft shelf in the other bays — so R4's loft shelf sits at 7'-0\", on the",
-     "   tunnel's head, and its loft is the tallest: 1'-10⅜\" clear.",
-     "The back of R4 is the hidden door, 6'-11⅝\" high, ⅜\" under the head. Five shelves",
-     "   on its face, 10¼\" deep, in six equal spaces of 1'-1¼\"; the tunnel's own shelves",
-     "   on its left wall line up with them. The bay stays clear to walk through; its",
-     "   fold-slide doors park by R3, beside the fixed 4\" upright (AST-DR-026)."],
-    ["R1 is all shoes: ten sloped shelves with heel rails, evenly 8¼\" apart from the",
-     "   floor to the loft. The top two are above 6 ft — for pairs worn less often.",
-     "R2 and R3 are daily wear: the rail at 6'-6¾\" with 3'-2½\" of drop for shirts,",
-     "   over three drawers (R2), or a trouser pull-out and a drawer (R3).",
-     "Bays 3'-1\" wide, 9'-0\" high, 2'-3\" deep. Finish, hardware and the lit back as",
-     "   the left wall: AST-DR-048 (rails, boards and loft heights the same).",
+     "   tunnel's head, and its loft is the tallest: 1'-10\" clear.",
+     "The back of R4 is the hidden door, ⅜\" under the head. Five shelves on its face,",
+     "   10¼\" deep, in six equal spaces of 1'-1¼\"; the tunnel's own shelves on its left",
+     "   wall line up with them (the tunnel itself is still to be designed). The bay stays",
+     "   clear to walk through; its doors park by R3, beside a fixed 4\" upright (AST-DR-026)."],
+    ["R1 is all shoes: ten sloped shelves with heel rails, 8\" apart from the inside floor;",
+     "   2\" is left under the loft. The top two are above 6 ft, for pairs worn less often.",
+     "R2 and R3 are daily wear: the rail at 6'-6\" with 3'-5⅛\" of drop for shirts, over",
+     "   two large drawers and a medium (R2), or a 2'-0\" trouser pull-out and a medium (R3).",
+     "Drawer fronts SMALL 5\", MEDIUM 8\", LARGE 12\"; bays 3'-1\" wide, 9'-0\" high, 2'-3\"",
+     "   deep on a 4\" plinth. Finish, hardware and the lit back as AST-DR-048.",
      "Cupboard names confirmed by the owner (21 Nov): daily wear (R2, R3), shoes (R1)."]], 140);
-  out += titleBlock({ title: "WARDROBE INTERIORS", sub: "Right wall, R4 to R1 · doors off · the tunnel bay", date: "21.11.2026",
-    rev: "1 — from the owner's planner, 21 Nov; tunnel 7 ft", dwg: "AST-DR-050", scale: "1:20 @ A3" });
+  out += titleBlock({ title: "WARDROBE INTERIORS", sub: "Right wall, R4 to R1 · doors off · the tunnel bay", date: "06.12.2026",
+    rev: "2 — the inch grid: 5/8/12 in drawers, rails 6 ft 6 in", dwg: "AST-DR-050", scale: "1:20 @ A3" });
   window.DRAWINGS["wardrobe-interiors-right"] = { title: "Wardrobe interiors — right wall · AST-DR-050", svg: mono(sheet(out)) };
 })();

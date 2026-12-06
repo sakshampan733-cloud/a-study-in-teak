@@ -364,6 +364,8 @@ function familyHTML(famTitle, sheets, P) {
 
 (async () => {
   const want = process.argv.slice(2);
+  // sets with a generator of their own (their index entry names it in "own") are left alone here
+  const OWN = (() => { try { return Object.entries(JSON.parse(fs.readFileSync(path.join(OUT, "index.json"), "utf8"))).filter(([, v]) => v.own).map(([k, v]) => [k, v.own]); } catch (e) { return []; } })();
   const order = siteOrder().filter((k) => !want.length || want.includes(k) || want.includes(family(k)));
   const fams = {};
   order.forEach((k) => (fams[family(k)] = fams[family(k)] || []).push(k));
@@ -373,6 +375,8 @@ function familyHTML(famTitle, sheets, P) {
   const index = fs.existsSync(idxPath) ? JSON.parse(fs.readFileSync(idxPath, "utf8")) : {};
   const report = [];
   for (const [fam, keys] of Object.entries(fams)) {
+    const own = OWN.find(([k]) => k === fam);
+    if (own) { console.log(`${fam}: made by ${own[1]} — left as it is`); continue; }
     const sheets = [];
     for (const k of keys) {
       await pg.setContent(`<!doctype html><html><body style="margin:0">${fs.readFileSync(path.join(CAD, k + ".svg"), "utf8")}</body></html>`, { waitUntil: "load" });

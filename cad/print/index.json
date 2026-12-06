@@ -422,9 +422,25 @@
   ],
   "starts": [
    0,
-   7
+   1
   ],
-  "pages": 13,
-  "pagesA4": 13
+  "pages": 9,
+  "pagesA4": 7,
+  "orient": [
+   "l",
+   "l",
+   "p",
+   "p",
+   "p",
+   "p",
+   "p",
+   "p",
+   "p"
+  ],
+  "pdfNames": [
+   "A3 PDF · both walls",
+   "A4 PDF · each cupboard"
+  ],
+  "own": "tools/node/wardrobe-prints.js"
  }
 }
