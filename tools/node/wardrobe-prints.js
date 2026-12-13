@@ -13,6 +13,7 @@
 // for the print shop.
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
+const { IN, C, FONT, COND, f, esc, cap, T, rect, line, fs_, dimT, dimPlain, tw, chainH, keyPlan, scaleBar, footer, writePdf, writeImage, browser } = require("./printkit");
 global.window = {};
 require(path.join(ROOT, "drawings/kit.js"));
 require(path.join(ROOT, "drawings/wardrobe-interiors.js"));
@@ -21,70 +22,13 @@ const P = window.WARDROBE_PLAN;
 // ── the cupboards, mm, z up from the floor (as drawings/wardrobe-interiors.js) ──
 const H = 2743.2, CEIL = 2768.6, S = 18, BD = 22, PL = 101.6, TOPI = H - S, HOOK = 60, SC = 12;
 const MOUTH = P.mouth, DOORTOP = MOUTH - 10, DOORW = 790, PACK = 100;
-const IN = 25.4;
 const BAYS = { L: ["L1", "L2", "L3"], R: ["R3", "R2", "R1"] };   // as you face each wall
 const WHERE = { L1: "Left wall · by the bathroom door", L2: "Left wall · the middle", L3: "Left wall · by the mirror",
   R1: "Right wall · by the bedroom wall", R2: "Right wall · second from the bedroom", R3: "Right wall · third from the bedroom",
   R4: "Right wall · by the mirror · the tunnel bay" };
 const DWG = { L: "AST-DR-048", R: "AST-DR-050" };
-const DATE = "6 December 2026";
 
 // ── colour: each kind of fitting its own; dimensions deep red ──
-const C = {
-  ink: "#1c1915", soft: "#4f4840", mute: "#857d72", paper: "#ffffff",
-  carc: "#6a4327", plinth: "#3f2b1b", board: "#a8703d", boardEdge: "#3b2614",
-  back: "#f4f0ea", backLit: "#fbf0dc",
-  drawer: "#ecd9b3", pull: "#7d5c22",
-  hang: "#e1ebf3", rail: "#a07a32", railEdge: "#5c4413", cloth: "#f8fafc", clothEdge: "#8ea4b6",
-  display: "#fff0cf", led: "#e0901f", bottle: "#cfe1e6", bottleEdge: "#6f8d95",
-  shoe: "#6b4f3c", loft: "#ebe4d8", loftEdge: "#a2967f",
-  door: "#dce4d2", doorEdge: "#7f8e70", pack: "#d8cfc1",
-  dim: "#a3261e", teak: "#7a4a24", red: "#b3261e",
-};
-const FONT = `'Avenir Next', 'Helvetica Neue', Helvetica, Arial, sans-serif`;
-const COND = `'Avenir Next Condensed', 'Avenir Next', 'Helvetica Neue', Arial, sans-serif`;
-const f = (n) => +(+n).toFixed(2);
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-
-function T(x, y, inner, o = {}) {
-  return `<text x="${f(x)}" y="${f(y)}" font-family="${o.cond ? COND : FONT}" font-size="${f(o.size || 4)}" font-weight="${o.weight || 500}" fill="${o.fill || C.ink}"` +
-    `${o.anchor ? ` text-anchor="${o.anchor}"` : ""}${o.ls ? ` letter-spacing="${o.ls}"` : ""}${o.rot ? ` transform="rotate(${o.rot} ${f(x)} ${f(y)})"` : ""}>${inner}</text>`;
-}
-const rect = (x, y, w, h, a) => `<rect x="${f(x)}" y="${f(y)}" width="${f(Math.max(0, w))}" height="${f(Math.max(0, h))}" ${a}/>`;
-const line = (x1, y1, x2, y2, a) => `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" ${a}/>`;
-const fs_ = (fill, stroke, w) => `fill="${fill}" stroke="${stroke}" stroke-width="${w}"`;
-
-// ── feet and inches: big figures, small "ft" / "in", proper fractions ──
-function parts(mm) {
-  let q = Math.round(Math.abs(mm) / IN * 8);
-  const ft = Math.floor(q / 96); q -= ft * 96;
-  const whole = Math.floor(q / 8); let e = q % 8, den = 8;
-  while (e && e % 2 === 0) { e /= 2; den /= 2; }
-  return { ft, whole, e, den };
-}
-function dimT(mm, s) {   // tspans, inside a <text> of font-size s
-  const { ft, whole, e, den } = parts(mm), k = s * 0.58;
-  const n = (t, dx) => `<tspan font-weight="700"${dx ? ` dx="${f(dx)}"` : ""}>${t}</tspan>`;
-  const u = (t) => `<tspan font-size="${f(k)}" font-weight="500" dx="${f(s * 0.07)}">${t}</tspan>`;
-  const fr = `<tspan font-size="${f(k)}" font-weight="700" dy="${f(-s * 0.36)}" dx="${f(s * 0.04)}">${e}</tspan>` +
-    `<tspan font-size="${f(k)}" font-weight="500" dy="${f(s * 0.18)}">/</tspan><tspan font-size="${f(k)}" font-weight="700" dy="${f(s * 0.18)}">${den}</tspan>`;
-  let o = "";
-  if (ft) o += n(ft) + u("ft");
-  if (!ft || whole || e) {
-    if (whole || !e || ft) o += n(whole, ft ? s * 0.3 : 0);
-    if (e) o += fr;
-    o += u("in");
-  }
-  return o;
-}
-function dimPlain(mm) {   // the same, as plain text, for sizing and prose
-  const { ft, whole, e, den } = parts(mm);
-  const fr = e ? ({ "1/2": "½", "1/4": "¼", "3/4": "¾" }[`${e}/${den}`] || `${e}/${den}`) : "";
-  return (ft ? `${ft} ft` : "") + (!ft || whole || e ? `${ft ? " " : ""}${whole || !e || ft ? whole : ""}${fr} in` : "");
-}
-const tw = (str, s, k = 0.56) => String(str).length * s * k;   // rough text width
-
 // ── a bay's geometry and pieces ──
 function geo(id) {
   const W = P.widths[id[0]], inner = W - 2 * S, tunnel = id === "R4";
@@ -239,12 +183,6 @@ function chainOverall(g, x, fy, size) {
   s += T(x - 1.8, (Y(lz) + Y(H)) / 2, dimT(H - lz, size * 0.85) + `<tspan font-size="${f(size * 0.55)}" font-weight="600" dx="${f(size * 0.3)}">LOFT</tspan>`, { size: size * 0.85, anchor: "middle", fill: C.dim, rot: -90 });
   return s;
 }
-function chainH(xa, xb, y, mm, word, size) {
-  let s = line(xa - 1.5, y, xb + 1.5, y, `stroke="${C.dim}" stroke-width="0.35"`);
-  [xa, xb].forEach((x) => (s += line(x, y - 3.2, x, y + 1.6, `stroke="${C.dim}" stroke-width="0.35"`) + line(x - 1.1, y + 1.1, x + 1.1, y - 1.1, `stroke="${C.dim}" stroke-width="0.55"`)));
-  return s + T((xa + xb) / 2, y - 1.4, dimT(mm, size) + `<tspan font-size="${f(size * 0.62)}" font-weight="600" dx="${f(size * 0.35)}">${word}</tspan>`, { size, anchor: "middle", fill: C.dim });
-}
-
 // ── what each piece is: name, what it holds, its size and height ──
 function about(g, x) {
   const above = (() => { const nx = g.fits.find((y) => y !== x && y.z >= x.z + x.h - 0.5); return (nx ? nx.z : TOPI) - (x.z + x.h); })();
@@ -267,32 +205,6 @@ function specT(spec, s) {   // [[mm, words] | [words, mm, words] | [words]] → 
 }
 const specPlain = (spec) => spec.map((p) => p.map((v) => (typeof v === "number" ? dimPlain(v) : v)).join("")).join(" · ");
 
-// ── the room in plan, the bays named, some highlighted ──
-function keyPlan(x, y, w, hi) {
-  const W = 2819, D = 3759, k = w / (W + 700), d = 686, X = (v) => x + v * k, Y = (v) => y + v * k, Lb = 2845 / 3, Rb = D / 4;
-  let s = rect(X(0), Y(0), W * k, D * k, fs_("#fff", C.ink, 0.35));
-  s += rect(X((W - 1067) / 2), Y(40), 1067 * k, 90 * k, `fill="${C.soft}"`);
-  const bay = (id, bx, by, bw, bh) => rect(X(bx), Y(by), bw * k, bh * k, fs_(hi.includes(id) ? C.teak : "#e9e2d6", "#fff", 0.3)) +
-    T(X(bx + bw / 2), Y(by + bh / 2) + 1, id, { size: Math.min(2.6, bw * k * 0.42), anchor: "middle", weight: 700, fill: hi.includes(id) ? "#fff" : C.soft });
-  ["L3", "L2", "L1"].forEach((id, i) => (s += bay(id, 0, i * Lb, d, Lb)));
-  s += rect(X(W - d), Y(0), d * k, Rb * k, fs_("#f1ede6", "#fff", 0.3));
-  ["R3", "R2", "R1"].forEach((id, i) => (s += bay(id, W - d, (i + 1) * Rb, d, Rb)));
-  s += T(X(W / 2), Y(420), "MIRROR", { size: 1.7, anchor: "middle", fill: C.mute, weight: 600 });
-  s += T(X(W / 2), Y(D - 180), "BEDROOM", { size: 1.7, anchor: "middle", fill: C.mute, weight: 600 });
-  return s;
-}
-function scaleBar(x, y, feet) {   // 1:12 — a foot on the floor is an inch on the paper
-  let s = "";
-  for (let i = 0; i < feet * 2; i++) s += rect(x + i * 12.7, y, 12.7, 2.2, `fill="${i % 2 ? "#fff" : C.ink}" stroke="${C.ink}" stroke-width="0.25"`);
-  for (let n = 0; n <= feet; n++) s += T(x + n * 25.4, y - 1.2, `${n}<tspan font-size="2" dx="0.3">ft</tspan>`, { size: 2.8, anchor: "middle", weight: 700 });
-  return s + T(x, y + 6.2, "SCALE 1:12 · 1 in on paper = 1 ft", { size: 2.7, weight: 600, fill: C.soft });
-}
-function footer(pw, ph, dwg, what, n, of, y = ph - 18) {
-  return line(10, y, pw - 10, y, `stroke="${C.ink}" stroke-width="0.4"`) +
-    T(10, y + 5.2, `<tspan font-weight="700">A STUDY IN TEAK</tspan> · ${pw > 300 ? "Dressing room wardrobes — the insides" : "Wardrobe interiors"}`, { size: 3.2 }) +
-    T(pw - 10, y + 5.2, `<tspan font-weight="700">${dwg}</tspan> · ${esc(what)} · ${pw > 300 ? DATE : DATE.replace(/ember|ecember/, "ec")} · page ${n} of ${of}`, { size: 3.2, anchor: "end" }) +
-    T(10, y + 10, "PRINT AT 100% (ACTUAL SIZE) · FEET AND INCHES · HEIGHTS FROM THE FINISHED FLOOR · SIZES MAY MOVE ½ IN ON SITE", { size: 2.55, fill: C.red, weight: 600 });
-}
 const KEY = { drawer: ["Drawer front", C.drawer, C.ink], board: ["Shelf · board ⅞ in", C.board, C.boardEdge], hang: ["Hanging", C.hang, C.clothEdge],
   display: ["Lit display", C.display, C.led], shoes: ["Shoes", C.shoe, C.shoe], loft: ["Loft", C.loft, C.loftEdge], door: ["Hidden door", C.door, C.doorEdge],
   pack: ["Folded doors, parked", C.pack, C.soft], carc: ["Carcase", C.carc, C.ink] };
@@ -443,17 +355,9 @@ function pageA3(run, n, of) {
   const A3 = [pageA3("L", 1, 2), pageA3("R", 2, 2)];
   const order = ["L1", "L2", "L3", "R1", "R2", "R3"];
   const A4 = order.map((id, i) => pageA4(id, i + 1, order.length));
-  const doc = (pages, w, h) => `<!doctype html><html><head><meta charset="utf-8"><style>@page { size: ${w}mm ${h}mm; margin: 0 }
-    html, body { margin: 0; padding: 0; background: #fff } .pg { width: ${w}mm; height: ${h}mm; overflow: hidden; break-after: page } .pg:last-child { break-after: auto }
-    svg { display: block }</style></head><body>${pages.map((p) => `<div class="pg">${p}</div>`).join("")}</body></html>`;
-  const pup = require(path.join(__dirname, "node_modules", "puppeteer-core"));
-  const b = await pup.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: "new" });
+  const b = await browser();
   const pg = await b.newPage();
-  const pdf = async (pages, w, h, out) => {
-    await pg.setContent(doc(pages, w, h), { waitUntil: "load" });
-    await pg.evaluate(() => document.fonts.ready);
-    await pg.pdf({ path: out, preferCSSPageSize: true, printBackground: true });
-  };
+  const pdf = (pages, w, h, out) => writePdf(pg, pages, w, h, out);
   const OUT = path.join(ROOT, "cad", "print");
   await pdf(A3, 420, 297, path.join(OUT, "wardrobe-interiors.pdf"));
   await pdf(A4, 210, 297, path.join(OUT, "wardrobe-interiors-a4.pdf"));
@@ -461,10 +365,7 @@ function pageA3(run, n, of) {
   const all = A3.map((s) => [s, 1985, 1404, "l"]).concat(A4.map((s) => [s, 1404, 1985, "p"]));
   for (let i = 0; i < all.length; i++) {
     const [svg, w, h] = all[i];
-    await pg.setViewport({ width: w, height: h });
-    await pg.setContent(`<!doctype html><html><body style="margin:0">${svg.replace(/width="\d+mm" height="\d+mm"/, `width="${w}" height="${h}"`)}</body></html>`, { waitUntil: "load" });
-    await pg.evaluate(() => document.fonts.ready);
-    await pg.screenshot({ path: path.join(OUT, `wardrobe-interiors-${String(i + 1).padStart(2, "0")}.webp`), type: "webp", quality: 88 });
+    await writeImage(pg, svg, w, h, path.join(OUT, `wardrobe-interiors-${String(i + 1).padStart(2, "0")}.webp`));
   }
   for (let i = all.length + 1; i <= 40; i++) { const p = path.join(OUT, `wardrobe-interiors-${String(i).padStart(2, "0")}.webp`); if (fs.existsSync(p)) fs.unlinkSync(p); }
   // the set's entry for the site (kept in the order print-drawings.js wrote)
