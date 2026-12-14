@@ -24,3 +24,5 @@ tools/walk/tex/ph/
 
 # textures the film makes for itself (wood_tex.py, book_tex.py)
 tools/walk/tex/hyper/
+tools/walk/tex/ph4k/
+tools/walk/tex/books_src/

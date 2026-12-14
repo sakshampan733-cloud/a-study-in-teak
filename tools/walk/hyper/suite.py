@@ -29,22 +29,24 @@ def drop(*pre, keep=()):
         if o.name.startswith(pre) and not o.name.startswith(tuple(keep) or ("\0",)): D.objects.remove(o, do_unlink=True)
 
 # ═════ the veneer ═════
-def diva(name, coat=0.85, gloss=0.11, val=1.0):
-    g = G(name); uv = g("UVMap"); sz = g("Mapping", {0: uv, 3: (1 / .60, 1 / 2.40, 1)})
-    tex = lambda f, data=False: g("TexImage", {0: sz}, image=image(TX + f, data), extension="MIRROR", interpolation="Cubic")
-    c = tex("diva_col.jpg"); h = tex("diva_h.jpg", True); rb = tex("diva_rib.jpg", True)
-    # ribbon: a stripe is light from one side and dark from the other, as cut mahogany is
-    tg = g("Tangent", direction_type="UV_MAP"); ge = g("NewGeometry"); dt = g("VectorMath", {0: tg, 1: ge.outputs["Incoming"]}, operation="DOT_PRODUCT").outputs["Value"]
-    k = g.math("ADD", 1.0, g.math("MULTIPLY", g.math("MULTIPLY", g.math("SUBTRACT", rb.outputs[0], .5), dt), 1.1))
-    oi = g("ObjectInfo"); tint = g.math("ADD", .90 * val, g.math("MULTIPLY", oi.outputs["Random"], .20 * val))
-    col = g("VectorMath", {0: c.outputs[0], "Scale": g.math("MULTIPLY", k, tint)}, operation="SCALE").outputs[0]
-    tc = g("TexCoord"); sm = g("TexNoise", {"Vector": tc.outputs["Object"], "Scale": 5.5, "Detail": 9, "Roughness": .62}).outputs[0]; sm2 = g("TexNoise", {"Vector": tc.outputs["Object"], "Scale": 47, "Detail": 3}).outputs[0]
-    ro = g("MapRange", {0: g.math("MULTIPLY", sm, sm2), 1: .16, 2: .40, 3: gloss * .72, 4: gloss * 1.55}).outputs[0]                # polish is never even: hands, cloths, dust
-    b1 = g("Bump", {"Strength": .22, "Distance": .00035, "Height": h.outputs[0]})
-    peel = g("TexNoise", {"Vector": tc.outputs["Object"], "Scale": 210, "Detail": 1}).outputs[0]; b2 = g("Bump", {"Strength": .045, "Distance": .0006, "Height": peel}); b3 = g("Bump", {"Strength": .05, "Distance": .0003, "Height": h.outputs[0], "Normal": b2.outputs[0]})
-    p = g("BsdfPrincipled", {"Base Color": col, "Roughness": .42, "IOR": 1.5, "Normal": b1, "Coat Weight": coat, "Coat Roughness": ro, "Coat IOR": 1.52, "Coat Normal": b3, "Coat Tint": (1, .96, .9, 1)})
-    g("OutputMaterial", {0: p}); return g.m
-DIVA = diva("hy_diva"); DIVA_DESK = diva("hy_diva_polish", 1.0, .055, 1.02)
+def diva(name, gloss=.045, val=1.0, wave=1.0):
+    """stained veneer under a closed-pore gloss polish: the wood scatters, the lacquer mirrors. Two surfaces, two normals."""
+    g = G(name); uv = g("UVMap"); sz = g("Mapping", {0: uv, 3: (1 / 1.32, 1 / 2.64, 1)}); tc = g("TexCoord"); ob = tc.outputs["Object"]
+    c = g("TexImage", {0: sz}, image=image(TX + "diva_col.jpg"), extension="REPEAT", interpolation="Cubic"); rb = g("TexImage", {0: sz}, image=image(TX + "diva_band.jpg", True), extension="REPEAT", interpolation="Cubic"); mi = g("TexImage", {0: g("Mapping", {0: uv, 3: (4, 4, 1)})}, image=image(TX + "diva_micro.jpg", True), extension="REPEAT", interpolation="Cubic")
+    oi = g("ObjectInfo"); tint = g.math("ADD", .93 * val, g.math("MULTIPLY", oi.outputs["Random"], .15 * val)); pore = g("MapRange", {0: mi.outputs[0], 1: .15, 2: .72, 3: .62, 4: 1.0}).outputs[0]
+    col = g("VectorMath", {0: c.outputs[0], "Scale": g.math("MULTIPLY", pore, tint)}, operation="SCALE").outputs[0]
+    V = lambda op, a, b=None, **k: g("VectorMath", {0: a, **({1: b} if b is not None else {}), **k}, operation=op).outputs[0]
+    # the fibres lean out of the sheet, one way in one band and the other way in the next: light and dark change places as you walk
+    ge = g("NewGeometry"); N = ge.outputs["Normal"]; U = g("Tangent", direction_type="UV_MAP").outputs[0]; T = V("NORMALIZE", V("CROSS_PRODUCT", N, U))
+    lean = g.math("MULTIPLY", g.math("SUBTRACT", rb.outputs[0], .5), .32); NF = V("NORMALIZE", V("ADD", N, V("SCALE", T, Scale=lean)))
+    grain = g("Bump", {"Strength": .30, "Distance": .00012, "Height": mi.outputs[0], "Normal": NF})
+    # the polish: edges eased by hand, a long slow wave from the sanding block, dust nibs, and cloth marks in the shine
+    ease = g("Bevel", {"Radius": .0009}, samples=4); w1 = g("TexNoise", {"Vector": ob, "Scale": 9, "Detail": 1.5}).outputs[0]; w2 = g("TexNoise", {"Vector": ob, "Scale": 65, "Detail": 1}).outputs[0]
+    h = g.math("ADD", g.math("MULTIPLY", w1, .00042 * wave), g.math("ADD", g.math("MULTIPLY", w2, .000022 * wave), g.math("MULTIPLY", mi.outputs[0], .0000022))); lac = g("Bump", {"Strength": 1.0, "Distance": 1.0, "Height": h, "Normal": ease.outputs[0]})
+    sm = g("TexNoise", {"Vector": ob, "Scale": 3.2, "Detail": 10, "Roughness": .66, "Distortion": .6}).outputs[0]; ro = g("MapRange", {0: sm, 1: .38, 2: .68, 3: gloss * .7, 4: gloss * 2.1}).outputs[0]
+    wood = g("BsdfPrincipled", {"Base Color": col, "Roughness": .50, "IOR": 1.35, "Specular Tint": (1, .74, .52, 1), "Anisotropic": .55, "Tangent": T, "Normal": grain, "Coat Weight": 1.0, "Coat Roughness": ro, "Coat IOR": 1.52, "Coat Normal": lac, "Coat Tint": (1, .965, .91, 1)})
+    g("OutputMaterial", {0: wood}); return g.m
+DIVA = diva("hy_diva"); DIVA_DESK = diva("hy_diva_polish", .030, 1.02, .7)
 
 def uv_grain(me, way, seed):
     """lay the veneer on: u across the grain, v along it, in metres. way = x | z | y, or 'ring' (a mitred frame) or 'auto' by the box"""
@@ -92,8 +94,8 @@ def study_wall():
     for x, h in J["egg_corners"]: set_(big, x, 33, h)
     # a thin shadow line of wall paint behind; light: grooves under the shelves, niches, the picture light
     def area(n, loc, sx, sy, w, rot=(0, 0, 0), spread=150): l = D.lights.new(n, "AREA"); l.shape = "RECTANGLE"; l.size, l.size_y, l.energy, l.spread = sx, sy, w, math.radians(spread); o = D.objects.new(n, l); sc.collection.objects.link(o); o.location = loc; o.rotation_euler = rot; kelvin(l, 3000); return o
-    for k, y in enumerate((966, 1246, 1526, 1806)): area(f"hy_shelf{k}", (.7445, -.234, (y - 19) / 1000), 1.32, .012, 5.5, (math.radians(18), 0, 0))
-    area("hy_shelf4", (.7445, -.234, 2.055), 1.32, .012, 5.5, (math.radians(18), 0, 0))
+    for k, y in enumerate((966, 1246, 1526, 1806)): area(f"hy_shelf{k}", (.7445, -.234, (y - 19) / 1000), 1.32, .012, 3.4, (math.radians(18), 0, 0))
+    area("hy_shelf4", (.7445, -.234, 2.055), 1.32, .012, 3.4, (math.radians(18), 0, 0))
     def nich(a, b): w = (b - a - 4 * 57) / 3; return [a + 57 + i * (w + 57) + w / 2 for i in range(3)]
     def spot(n, loc, w, deg=44): l = D.lights.new(n, "SPOT"); l.energy = w; l.spot_size = math.radians(deg); l.spot_blend = .85; l.shadow_soft_size = .018; o = D.objects.new(n, l); sc.collection.objects.link(o); o.location = loc; kelvin(l, 3000)
     for i, x in enumerate(nich(3328, 4547)): spot(f"hy_wn{i}", (x / 1000, -.14, 2.415), 60)
@@ -103,75 +105,60 @@ def study_wall():
 def kelvin(l, K):
     l.use_nodes = True; nt = l.node_tree; em = nt.nodes.get("Emission") or nt.nodes.new("ShaderNodeEmission"); bb = nt.nodes.new("ShaderNodeBlackbody"); bb.inputs[0].default_value = K; nt.links.new(bb.outputs[0], em.inputs[0])
 
-# ═════ books ═════
+# ═════ books: real bindings, cut from photographs of library shelves (book_photo.py) ═════
 def books():
-    S = json.load(open(TX + "books.json")); C_ = D.collections.new("books"); sc.collection.children.link(C_)
-    g = G("hy_spine"); uv = g("UVMap"); c = g("TexImage", {0: uv}, image=image(TX + "books_col.jpg"), interpolation="Cubic"); au = g("TexImage", {0: uv}, image=image(TX + "books_gold.jpg", True)); h = g("TexImage", {0: uv}, image=image(TX + "books_h.jpg", True))
-    b = g("Bump", {"Strength": .55, "Distance": .0005, "Height": h.outputs[0]}); me_ = g("MapRange", {0: au.outputs[0], 1: .35, 2: .75}).outputs[0]
-    p = g("BsdfPrincipled", {"Base Color": c.outputs[0], "Metallic": me_, "Roughness": g("MapRange", {0: me_, 3: .52, 4: .24}).outputs[0], "Normal": b, "Sheen Weight": .12}); g("OutputMaterial", {0: p}); SP = g.m
+    S = json.load(open(TX + "shelf.json")); C_ = D.collections.new("books"); sc.collection.children.link(C_); runs = {}
+    for s in S: runs.setdefault(s["run"], []).append(s)
+    def spine(n, dye=None):
+        g = G(n); uv = g("UVMap"); tc = g("TexCoord"); oi = g("ObjectInfo"); ob = g("VectorMath", {0: tc.outputs["Object"], 1: g("VectorMath", {0: oi.outputs["Location"], 1: (7.3, 3.1, 1.7)}, operation="MULTIPLY")}, operation="ADD").outputs[0]
+        c = g("TexImage", {0: uv}, image=image(TX + "shelf_col.jpg"), interpolation="Cubic").outputs[0]; au = g("TexImage", {0: uv}, image=image(TX + "shelf_gold.jpg", True), interpolation="Cubic").outputs[0]; rl = g("TexImage", {0: uv}, image=image(TX + "shelf_rel.jpg", True), interpolation="Cubic").outputs[0]
+        mix = lambda f, a, b, bl="MIX": [o for o in g("Mix", {0: f, 6: a, 7: b}, data_type="RGBA", blend_type=bl).outputs if o.type == "RGBA"][0]
+        if dye: bw = g("RGBToBW", {0: c}).outputs[0]; c = mix(g.math("MULTIPLY", g.math("SUBTRACT", 1.0, au), .88), c, g("VectorMath", {0: (*dye,), "Scale": bw}, operation="SCALE").outputs[0])
+        hand = g("TexNoise", {"Vector": ob, "Scale": 26, "Detail": 6, "Roughness": .6}).outputs[0]; c = mix(1.0, c, g("MapRange", {0: hand, 1: .3, 2: .7, 3: .84, 4: 1.12}).outputs[0], "MULTIPLY")
+        gl = mix(.12, (1.0, .76, .30, 1), c); base = mix(au, c, gl)
+        vor = g("TexVoronoi", {"Vector": ob, "Scale": 950}, feature="F1").outputs[0]; b0 = g("Bump", {"Strength": .22, "Distance": .00022, "Height": vor}); b1 = g("Bump", {"Strength": .45, "Distance": .00045, "Height": rl, "Normal": b0.outputs[0]})
+        ro = g("MapRange", {0: hand, 1: .3, 2: .7, 3: .34, 4: .56}).outputs[0]; ro = g.math("SUBTRACT", ro, g.math("MULTIPLY", au, .20))
+        g("OutputMaterial", {0: g("BsdfPrincipled", {"Base Color": base, "Metallic": g.math("MULTIPLY", au, .62), "Roughness": ro, "Specular IOR Level": .42, "Normal": b1})}); return g.m
+    SPN = {None: spine("hy_spine"), "oxblood": spine("hy_spine_ox", (1.40, .46, .34)), "bottle": spine("hy_spine_gr", (.62, 1.06, .66)), "tobacco": spine("hy_spine_to", (1.55, .92, .52))}
     g = G("hy_board"); oc = g("ObjectInfo"); tc = g("TexCoord"); n = g("TexNoise", {"Vector": tc.outputs["Object"], "Scale": 60, "Detail": 8}).outputs[0]; wv = g("TexNoise", {"Vector": tc.outputs["Object"], "Scale": 1400, "Detail": 1}).outputs[0]
-    col = g("HueSaturation", {"Color": oc.outputs["Color"], "Value": g("MapRange", {0: n, 1: .3, 2: .7, 3: .75, 4: 1.15}).outputs[0]}); p = g("BsdfPrincipled", {"Base Color": col, "Roughness": .6, "Normal": g("Bump", {"Strength": .25, "Distance": .0003, "Height": wv})}); g("OutputMaterial", {0: p}); BO = g.m
+    col = g("HueSaturation", {"Color": oc.outputs["Color"], "Value": g("MapRange", {0: n, 1: .3, 2: .7, 3: .75, 4: 1.15}).outputs[0]}); p = g("BsdfPrincipled", {"Base Color": col, "Roughness": .5, "Normal": g("Bump", {"Strength": .25, "Distance": .0003, "Height": wv})}); g("OutputMaterial", {0: p}); BO = g.m
     g = G("hy_pages"); tc = g("TexCoord"); oi = g("ObjectInfo"); sp = g("SeparateXYZ", {0: tc.outputs["Object"]}); w = g("TexNoise", {"W": g.math("MULTIPLY", sp.outputs[0], 2600), "Detail": 3}, noise_dimensions="1D").outputs[0]; st = g("TexNoise", {"Vector": tc.outputs["Object"], "Scale": 22, "Detail": 6}).outputs[0]
-    col = g("Mix", {"Factor": g.math("MULTIPLY", st, oi.outputs["Random"]), "A": (.60, .50, .34, 1), "B": (.36, .25, .13, 1)}, data_type="RGBA"); col = [o for o in col.outputs if o.type == "RGBA"][0]; col = g("HueSaturation", {"Color": col, "Value": g("MapRange", {0: w, 1: .3, 2: .7, 3: .62, 4: 1.05}).outputs[0]})
+    col = g("Mix", {"Factor": g.math("MULTIPLY", st, oi.outputs["Random"]), "A": (.42, .33, .20, 1), "B": (.24, .16, .08, 1)}, data_type="RGBA"); col = [o for o in col.outputs if o.type == "RGBA"][0]; col = g("HueSaturation", {"Color": col, "Value": g("MapRange", {0: w, 1: .3, 2: .7, 3: .62, 4: 1.05}).outputs[0]})
     p = g("BsdfPrincipled", {"Base Color": col, "Roughness": .85, "Normal": g("Bump", {"Strength": .5, "Distance": .0004, "Height": w})}); g("OutputMaterial", {0: p}); PG = g.m
-    def lin(c): c = c / 255; return c / 12.92 if c < .04 else ((c + .055) / 1.055) ** 2.4
-    def book(s):
-        w, h, d = s["w"] / 1000, s["h"] / 1000, s["d"] / 1000; bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap"); bul = min(.007, w * .16); NX, NZ = 14, 76; u0, v0, u1, v1 = s["uv"]
+    def book(s, dye):
+        w, h = s["w"] / 1000, s["h"] / 1000; d = min(.172, h * .70); bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap"); bul = min(.0105, w * .23); NX, NZ = 18, 120; u0, v0, u1, v1 = s["uv"]; rel = s["rows"]
         def box(x0, x1, y0, y1, z0, z1, mi):
             v = [bm.verts.new(q) for q in ((x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1))]
             for f in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)): q = bm.faces.new([v[i] for i in f]); q.material_index = mi
-        t = .0026; rows = []
-        for j in range(NZ + 1):
-            fz = j / NZ; r_ = []
-            bump_ = sum(math.exp(-((fz - b) * h / .0021) ** 2) for b in s["bands"]) * .0017; cap = -.0012 * math.exp(-min(fz, 1 - fz) * h / .0025)
+        t = .0024; rows = []; hb = .0022                                                # the leather turns in over the head and the foot
+        for j in range(-1, NZ + 2):
+            fz = min(1, max(0, j / NZ)); r_ = []; q = fz * (len(rel) - 1); k = min(int(q), len(rel) - 2); band = (rel[k] * (1 - q + k) + rel[k + 1] * (q - k)) * .00085; end = min(fz, 1 - fz) * h; cap = -.0016 * math.exp(-(end / .0022) ** 2) * (1 if 0 <= j <= NZ else 0)
             for i in range(NX + 1):
-                a = (i / NX - .5) * 2; x = a * (w / 2); y = -bul * (1 - a * a) - bump_ * (1 - a ** 4) - cap; y += .0016 * math.exp(-((abs(a) - .93) / .05) ** 2)      # the groove where the board hinges
-                r_.append(bm.verts.new((x, y, fz * h)))
+                a = (i / NX - .5) * 2; th = a * 1.18; x = math.sin(th) / math.sin(1.18) * (w / 2) * .985; y = -bul * (math.cos(th) - math.cos(1.18)) / (1 - math.cos(1.18)) - band * (1 - a ** 6) - cap; y += .0013 * math.exp(-((abs(a) - .95) / .05) ** 2)
+                z = fz * h
+                if j in (-1, NZ + 1): y += .0035; z = .0012 if j < 0 else h - .0012
+                r_.append(bm.verts.new((x, y, z)))
             rows.append(r_)
-        for j in range(NZ):
+        for j in range(len(rows) - 1):
             for i in range(NX):
-                f = bm.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i])); f.smooth = True; f.material_index = 0
-                for lp, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))): lp[uvl].uv = (u0 + (u1 - u0) * a / NX, v0 + (v1 - v0) * b / NZ)
-        box(-w / 2, -w / 2 + t, 0, d, 0, h, 1); box(w / 2 - t, w / 2, 0, d, 0, h, 1); box(-w / 2 + t, w / 2 - t, .001, d - .004, .003, h - .0035, 2)
-        me = D.meshes.new(s["t"]); bm.to_mesh(me); bm.free(); [me.materials.append(m) for m in (SP, BO, PG)]; o = D.objects.new("book " + s["t"], me); C_.objects.link(o); o.color = (*[lin(c) * .9 for c in s["col"]], 1); o["w"] = w; o["h"] = h; o["d"] = d; return o
-    sets = {}; ones = []
-    for s in S: (sets.setdefault(s["set"], []) if s["set"] else ones).append(s)
-    sets = [[book(s) for s in v] for v in sets.values()]; ones = [book(s) for s in ones]; rnd.shuffle(ones); rnd.shuffle(sets)
-    floors = [.686, .966, 1.246, 1.526, 1.806]; x0, x1 = .063, 1.426; plan = [(0, .20), (1, .62), (0, .0), (1, .30), (0, .72)]      # where each shelf breathes: share of its length
-    for k, z in enumerate(floors):
-        gap = [.27, .29, .0, .30, .28][k]; ga = x0 + (x1 - x0 - gap) * [.62, .30, 1, .70, .12][k]; x = x0; my = sets[k:k + 1] + (sets[5:6] if k == 0 else sets[6:7] if k == 3 else []); opened = gap == 0
-        def stand(o, x, lean=0):
-            fr = -.018 - rnd.uniform(0, .012); o.location = (x + o["w"] / 2, -.018 - min(o["d"], .235) + fr - .004 if o["d"] < .2 else -.262, z + .0002); o.location.y = max(-.268, -.022 - o["d"] - rnd.uniform(.004, .028)); o.rotation_euler.z = rnd.uniform(-.012, .012); return x + o["w"] + rnd.uniform(.0002, .0011)
-        while True:
-            if my and (x > x0 + .12 or rnd.random() < .5): grp = my.pop(0)
-            elif ones: grp = [ones.pop()]
-            else: break
-            W_ = sum(o["w"] + .0012 for o in grp)
-            if not opened and x + W_ > ga:
-                if len(grp) == 1 and grp[0]["h"] < .215:                                      # the last one leans into the gap
-                    o = grp[0]; th = rnd.uniform(.13, .20); x = stand(o, x); o.rotation_euler = (0, -th, 0); o.location.x = x - o["w"] / 2 + o["h"] * math.sin(th) * .5 + .010; o.location.z = z + o["w"] / 2 * math.sin(th) + .0004; o.location.x = (x - o["w"]) + (o["h"] * math.sin(th)) + o["w"] / 2 * math.cos(th)
-                    grp = []
-                x = ga + gap; opened = True
-                # a short pile lying in the gap's far end
-                zz = z
-                for q in range([2, 3, 0, 3, 2][k]):
-                    fit = [o for o in ones if o["h"] < gap - .075]
-                    if not fit: break
-                    o = fit[0]; ones.remove(o); o.rotation_euler = (0, math.pi / 2, rnd.uniform(-.07, .07)); o.location = (ga + gap - o["h"] - .012, -.030 - o["d"], zz + o["w"] / 2 + .0003); zz += o["w"] + .0006
-                if not grp: continue
-            if x + W_ > x1:
-                ones[:0] = grp if len(grp) == 1 else []
-                if len(grp) > 1: [D.objects.remove(o) for o in grp]
-                if len(grp) == 1 and x1 - x > .03 and ones and any(o["w"] < x1 - x for o in ones): o = next(o for o in ones if o["w"] < x1 - x); ones.remove(o); x = stand(o, x); continue
-                break
-            for o in grp: x = stand(o, x)
-    for o in ones: D.objects.remove(o)
-    for v in sets:
-        for o in v:
-            try:
-                if o.location.length < .01: D.objects.remove(o)
-            except ReferenceError: pass
-    print("books", len(C_.objects), flush=True)
+                f = bm.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i])); f.smooth = True; f.material_index = 0; ja, jb = [min(NZ, max(0, q - 1)) for q in (j, j + 1)]
+                for lp, (a, b) in zip(f.loops, ((i, ja), (i + 1, ja), (i + 1, jb), (i, jb))): lp[uvl].uv = (u0 + (u1 - u0) * a / NX, v0 + (v1 - v0) * b / NZ)
+        box(-w / 2, -w / 2 + t, .0006, d, 0, h, 1); box(w / 2 - t, w / 2, .0006, d, 0, h, 1); box(-w / 2 + t, w / 2 - t, .0008, d - .004, .0032, h - .0038, 2)
+        me = D.meshes.new(f"book {s['run']} {s['i']}"); bm.to_mesh(me); bm.free(); [me.materials.append(m) for m in (SPN[dye], BO, PG)]; o = D.objects.new(me.name, me); C_.objects.link(o); e = s["edge"]; e = e if not dye else [max(e) * q for q in {"oxblood": (.9, .25, .18), "bottle": (.30, .60, .34), "tobacco": (.9, .5, .26)}[dye]]; o.color = (*[c * .8 for c in e], 1); return o, w, h
+    # a shelf at a time, set by set, as a library keeps them: full, tight, spines in line
+    plan = [["r4 left", "r4 tall", "lever", "year round", "r4 wine", "r4 gilt", "temple", "r2 big", "r4 wine b", ("hood", "bottle"), "r1 red"], ["alison gold", "stars", "thackeray green", "hood", "waverley", "waverley b", "r4 flower", ("lever b", "tobacco"), "r2 oval"], ["lytton", "lytton b", "calf", "alison red", ("waverley", "tobacco")],
+            ["fielding", "r3 gilt", ("year round", "oxblood"), "lever b", "r2 dark", "works", "r3 fine", "r3 rust", "r1 gilt"], [("thackeray green", "tobacco"), "r3 brown", "r2 wine", "r1 fr", "r1 c", "r2 tan", ("fielding", "bottle"), "r2 small", "r1 b", "r2 or", ("lytton", "oxblood"), "r1 a", ("alison red", "bottle")]]
+    x0, x1 = .0635, 1.4255; n = 0
+    for z, row in zip((.686, .966, 1.246, 1.526, 1.806), plan):
+        x = x0 + .001
+        for it in row:
+            nm, dye = it if isinstance(it, tuple) else (it, None); line = -.190 + rnd.uniform(-.0025, .0025); grp = runs[nm]
+            for s in grp:
+                w = s["w"] / 1000
+                if x + w > x1: continue
+                o, w, h = book(s, dye); o.location = (x + w / 2, line + rnd.uniform(-.0016, .0016), z + .0002); o.rotation_euler.z = rnd.gauss(0, .006); x += w + abs(rnd.gauss(0, .00035)) + .0001; n += 1
+        print("shelf", z, "left over", round((x1 - x) * 1000), "mm", flush=True)
+    print("books", n, flush=True)
 
 def rewood():
     """every other piece in the same veneer: desk, doors, wardrobes, partition column"""
