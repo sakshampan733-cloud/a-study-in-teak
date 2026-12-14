@@ -45,7 +45,7 @@ def diva(name, sheen=.37, val=1.0):
     ease = g("Bevel", {"Radius": .0011}, samples=4); w1 = g("TexNoise", {"Vector": ob, "Scale": 14, "Detail": 3}).outputs[0]
     h = g.math("ADD", g.math("MULTIPLY", w1, .00022), g.math("ADD", g.math("MULTIPLY", rel, .00030), g.math("MULTIPLY", mi, .00017))); film = g("Bump", {"Strength": 1.0, "Distance": 1.0, "Height": h, "Normal": ease.outputs[0]})
     sm = g("TexNoise", {"Vector": ob, "Scale": 4.5, "Detail": 10, "Roughness": .68, "Distortion": .5}).outputs[0]; ro = g.math("ADD", g("MapRange", {0: rel, 1: .25, 2: .80, 3: sheen + .08, 4: sheen - .07}).outputs[0], g("MapRange", {0: sm, 1: .35, 2: .68, 3: -.035, 4: .055}).outputs[0])
-    wood = g("BsdfPrincipled", {"Base Color": col, "Roughness": .58, "IOR": 1.38, "Specular Tint": (1, .78, .58, 1), "Anisotropic": .35, "Tangent": T, "Normal": grain, "Coat Weight": .72, "Coat Roughness": ro, "Coat IOR": 1.46, "Coat Normal": film, "Coat Tint": (1, .975, .94, 1)})
+    wood = g("BsdfPrincipled", {"Base Color": col, "Roughness": .58, "IOR": 1.38, "Specular Tint": (1, .62, .56, 1), "Anisotropic": .35, "Tangent": T, "Normal": grain, "Coat Weight": .62, "Coat Roughness": ro, "Coat IOR": 1.46, "Coat Normal": film, "Coat Tint": (1, .965, .95, 1)})
     g("OutputMaterial", {0: wood}); return g.m
 DIVA = diva("hy_diva"); DIVA_DESK = diva("hy_diva_desk", .34, 1.02)
 
@@ -146,19 +146,35 @@ def books():
                 for lp, (a, b) in zip(f.loops, ((i, ja), (i + 1, ja), (i + 1, jb), (i, jb))): lp[uvl].uv = (u0 + (u1 - u0) * a / NX, v0 + (v1 - v0) * b / NZ)
         box(-w / 2, -w / 2 + t, .0006, d, 0, h, 1); box(w / 2 - t, w / 2, .0006, d, 0, h, 1); box(-w / 2 + t, w / 2 - t, .0008, d - .004, .0032, h - .0038, 2)
         me = D.meshes.new(f"book {s['run']} {s['i']}"); bm.to_mesh(me); bm.free(); [me.materials.append(m) for m in (SPN[dye], BO, PG)]; o = D.objects.new(me.name, me); C_.objects.link(o); e = s["edge"]; e = e if not dye else [max(e) * q for q in {"oxblood": (.9, .25, .18), "bottle": (.30, .60, .34), "tobacco": (.9, .5, .26)}[dye]]; o.color = (*[c * .8 for c in e], 1); return o, w, h
-    # a shelf at a time, set by set, as a library keeps them: full, tight, spines in line
-    plan = [["r4 left", "r4 tall", "lever", "year round", "r4 wine", "r4 gilt", "temple", "r2 big", "r4 wine b", ("hood", "bottle"), "r1 red"], ["alison gold", "stars", "thackeray green", "hood", "waverley", "waverley b", "r4 flower", ("lever b", "tobacco"), "r2 oval"], ["lytton", "lytton b", "calf", "alison red", ("waverley", "tobacco")],
-            ["fielding", "r3 gilt", ("year round", "oxblood"), "lever b", "r2 dark", "works", "r3 fine", "r3 rust", "r1 gilt"], [("thackeray green", "tobacco"), "r3 brown", "r2 wine", "r1 fr", "r1 c", "r2 tan", ("fielding", "bottle"), "r2 small", "r1 b", "r2 or", ("lytton", "oxblood"), "r1 a", ("alison red", "bottle")]]
-    x0, x1 = .0635, 1.4255; n = 0
+    # half empty and lived with (owner, 15 Dec: "take some books out… a bit messy… I don't study that much"): short runs, a few leaning, a few lying down
+    st, le, fl = "stand", "lean", "flat"; GAP = "gap"
+    plan = [[(st, "r4 left", 6), (st, "r4 tall", 1), (le, "r4 wine", 1, 9), (GAP, .13), (fl, "year round", 3), (GAP, .17), (st, "lever", 2), (st, "temple", 2), (st, "r4 gilt", 1), (le, "r2 oval", 1, 14)],
+            [(GAP, .02), (st, "thackeray green", 7), (le, "stars", 2, 11), (GAP, .24), (st, "alison gold", 9), (le, "alison gold", 1, 7), (GAP, .05), (fl, "r3 gilt", 2)],
+            [(GAP, .10), (st, "calf", 10), (le, "calf", 2, 8), (GAP, .12), (fl, "works", 2, "r3 rust", 1), (GAP, .11), (st, "lytton", 3), (st, "lytton b", 2), (le, "lytton b", 1, 12)],
+            [(st, "fielding", 8), (le, "fielding", 1, 10), (GAP, .30), (st, "waverley", 2), (st, "hood", 2), (st, "waverley b", 1), (le, "lever b", 2, 8)],
+            [(GAP, .03), (st, "alison red", 7), (le, "r1 red", 1, 13), (GAP, .12), (fl, "r3 brown", 3), (GAP, .13), (st, "r2 wine", 1), (st, "r1 fr", 1), (st, "r2 tan", 1), (st, "r1 c", 1), (st, "r2 dark", 3), (le, "r1 gilt", 2, 10)]]
+    x0, x1 = .0635, 1.4255; n = 0; used = {}
+    def take(nm, k): a = used.get(nm, 0); used[nm] = a + k; return [runs[nm][q % len(runs[nm])] for q in range(a, a + k)]
     for z, row in zip((.686, .966, 1.246, 1.526, 1.806), plan):
-        x = x0 + .001
+        x = x0 + .001; line = -.196
         for it in row:
-            nm, dye = it if isinstance(it, tuple) else (it, None); line = -.190 + rnd.uniform(-.0025, .0025); grp = runs[nm]
-            for s in grp:
-                w = s["w"] / 1000
-                if x + w > x1: continue
-                o, w, h = book(s, dye); o.location = (x + w / 2, line + rnd.uniform(-.0016, .0016), z + .0002); o.rotation_euler.z = rnd.gauss(0, .006); x += w + abs(rnd.gauss(0, .00035)) + .0001; n += 1
+            if it[0] == GAP: x += it[1] * rnd.uniform(.9, 1.1); continue
+            if it[0] == st:
+                line = -.196 + rnd.uniform(-.012, .006)
+                for s in take(it[1], it[2]):
+                    o, w, h = book(s, None); ph = math.radians(rnd.gauss(0, .22)); pulled = -rnd.uniform(.010, .026) if rnd.random() < .10 else 0; o.location = (x + w / 2, line + rnd.gauss(0, .0034) + pulled, z + .0002 + w / 2 * abs(math.sin(ph))); o.rotation_euler = (0, ph, rnd.gauss(0, .013)); x += w + abs(rnd.gauss(0, .0009)) + .0002 + h * abs(math.sin(ph)) * .5; n += 1
+            elif it[0] == le:
+                a = math.radians(it[3] * rnd.uniform(.9, 1.1)); first = True
+                for s in take(it[1], it[2]):
+                    o, w, h = book(s, None); a2 = a * rnd.uniform(1.0, 1.06) if not first else a; px = x + h * math.sin(a) if first else px + pw / math.cos(a) + .001 + h * (math.sin(a2) - math.sin(a)); o.location = (px + w / 2 * math.cos(a2), line + rnd.gauss(0, .006), z + .0003 + w / 2 * math.sin(a2)); o.rotation_euler = (0, -a2, rnd.gauss(0, .02)); pw = w; first = False; x_end = px + w * math.cos(a2); n += 1
+                x = x_end + .003
+            else:
+                up = z + .0003; wide = 0; pile = [s for q in range(1, len(it), 2) for s in take(it[q], it[q + 1])]; pile.sort(key=lambda s: -s["h"])
+                for s in pile: o, w, h = book(s, None); o.location = (x + rnd.uniform(0, .012), line + rnd.uniform(-.012, .008), up + w / 2); o.rotation_euler = (0, math.pi / 2, rnd.gauss(0, .035)); up += w + .0006; wide = max(wide, h); n += 1
+                x += wide + .012
         print("shelf", z, "left over", round((x1 - x) * 1000), "mm", flush=True)
+    drop("book0_", "book1_", "book2_"); up = .7502                              # the three on the desk were plain blocks: real ones, spines to the chair
+    for s, yaw, dx in zip(take("r2 big", 1) + take("r4 gilt", 1) + take("r3 fine", 1), (-84, -97, -89), (0, .008, .016)): o, w, h = book(s, None); o.location = (3.085 + dx, -1.86, up + w / 2); o.rotation_euler = (0, math.pi / 2, math.radians(yaw)); up += w + .0008; n += 1
     print("books", n, flush=True)
 
 def rewood():
@@ -171,6 +187,6 @@ def rewood():
                     if o.data.users > 1: o.data = o.data.copy()
                     M_ = o.matrix_world.to_3x3(); uv_grain(o.data, "auto", hash(o.name) % 9973); o["hy"] = 1
                 sl.material = DIVA if sl.material.name == "dark_diva_crown" else DIVA_DESK
-use("vetra.py"); print("blocks", replace_partition(sc), flush=True); study_wall(); books(); rewood(); use("chair.py"); chair()
+use("vetra.py"); print("blocks", replace_partition(sc), flush=True); study_wall(); books(); rewood(); use("chair.py"); chair(); use("curtain.py")
 if os.path.exists(HY + "light.py"): use("light.py")
 out = sys.argv[sys.argv.index("--") + 1]; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out), compress=False); print("SAVED", out, len(sc.objects))

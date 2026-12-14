@@ -56,9 +56,10 @@ def micro(n=2048, L=.25):
     p = field(.00020, .0050, n, n, L, L); q = field(.00014, .0019, n, n, L, L); dr = field(.012, .05, n, n, L, L); f = field(.00028, .03, n, n, L, L)
     pore = np.maximum(np.clip((p - 1.45 + .30 * dr) / .55, 0, 1), .7 * np.clip((q - 2.0 + .22 * dr) / .5, 0, 1)); return np.clip(.72 - .66 * pore + .085 * f, 0, 1)
 Image.fromarray((micro() * 255).astype(np.uint8)).save(os.path.join(out, "diva_micro.jpg"), quality=95)
-# colour: dark grey-brown ↔ red-brown ↔ amber, as the wet patch runs; the mean is kept where the owner approved it (70, 29, 20)
-v = .53 + .078 * band + .098 * gi + .035 * low(.09, .35)
-stop = [(0, (36, 16, 14)), (.25, (53, 22, 18)), (.5, (70, 29, 20)), (.75, (96, 42, 23)), (1, (130, 62, 29))]
+# colour (owner, 15 Dec: "Dark Diva is darker, and more red"): a wine red, measured on the stained end of the sample photograph, (57, 21, 26)
+# in its darker fifth with the glare of the shop lights taken off; only the brightest threads of the figure still turn towards amber
+v = .53 + .100 * band + .098 * gi + .035 * low(.09, .35)
+stop = [(0, (30, 7, 10)), (.25, (45, 9, 12)), (.5, (63, 14, 17)), (.75, (88, 23, 23)), (1, (122, 42, 31))]
 col = np.stack([np.interp(v, [s[0] for s in stop], [s[1][k] for s in stop]).astype(np.float32) for k in range(3)], -1); del v
 col *= (1 + .035 * wi)[..., None] * np.array([1, .35, 0], np.float32) + np.array([0, .65, 1], np.float32)
 col *= (1 - .40 * line - .10 * shade)[..., None]
