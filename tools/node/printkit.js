@@ -30,15 +30,15 @@ const line = (x1, y1, x2, y2, a) => `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x
 const fs_ = (fill, stroke, w) => `fill="${fill}" stroke="${stroke}" stroke-width="${w}"`;
 
 // ── feet and inches: big figures, small "ft" / "in", proper fractions ──
-function parts(mm) {
-  let q = Math.round(Math.abs(mm) / IN * 8);
-  const ft = Math.floor(q / 96); q -= ft * 96;
-  const whole = Math.floor(q / 8); let e = q % 8, den = 8;
+function parts(mm, d = 8) {   // to the eighth; d = 16 for the sixteenth
+  let q = Math.round(Math.abs(mm) / IN * d);
+  const ft = Math.floor(q / (12 * d)); q -= ft * 12 * d;
+  const whole = Math.floor(q / d); let e = q % d, den = d;
   while (e && e % 2 === 0) { e /= 2; den /= 2; }
   return { ft, whole, e, den };
 }
-function dimT(mm, s) {   // tspans, inside a <text> of font-size s
-  const { ft, whole, e, den } = parts(mm), k = s * 0.58;
+function dimT(mm, s, d) {   // tspans, inside a <text> of font-size s
+  const { ft, whole, e, den } = parts(mm, d), k = s * 0.58;
   const n = (t, dx) => `<tspan font-weight="700"${dx ? ` dx="${f(dx)}"` : ""}>${t}</tspan>`;
   const u = (t) => `<tspan font-size="${f(k)}" font-weight="500" dx="${f(s * 0.07)}">${t}</tspan>`;
   const fr = `<tspan font-size="${f(k)}" font-weight="700" dy="${f(-s * 0.36)}" dx="${f(s * 0.04)}">${e}</tspan>` +
@@ -52,8 +52,8 @@ function dimT(mm, s) {   // tspans, inside a <text> of font-size s
   }
   return o;
 }
-function dimPlain(mm) {   // the same, as plain text, for sizing and prose
-  const { ft, whole, e, den } = parts(mm);
+function dimPlain(mm, d) {   // the same, as plain text, for sizing and prose
+  const { ft, whole, e, den } = parts(mm, d);
   const fr = e ? ({ "1/2": "½", "1/4": "¼", "3/4": "¾" }[`${e}/${den}`] || `${e}/${den}`) : "";
   return (ft ? `${ft} ft` : "") + (!ft || whole || e ? `${ft ? " " : ""}${whole || !e || ft ? whole : ""}${fr} in` : "");
 }

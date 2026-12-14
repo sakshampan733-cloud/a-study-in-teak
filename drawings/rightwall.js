@@ -4,8 +4,8 @@
 window.DRAWINGS = window.DRAWINGS || {};
 
 const RWALL = {
-  rev: "20 — the dressing door re-set to the owner's 27 Sept tape: 2 ft 6 in leaf, 2 ft 10 in with frame, 2 ft 3 in of wall to the corner",
-  date: "16.10.2026",
+  rev: "21 — the rail takes the study wall's new edge: one big S-curve, 3½ in tall",
+  date: "14.12.2026",
   run: 4267,                   // study corner to the door LEAF: 18 ft 11 in overall less the 2 ft 6 in leaf and the
                                // 2 ft 5 in from the leaf to the bed-wall corner (2 ft 3 in of wall + the 2 in frame —
                                // owner, 27 Sept). Before that the drawing used the 25 Sept figures (2 ft 3 in leaf,
@@ -13,14 +13,18 @@ const RWALL = {
                                // 4 in off the 13 ft 6 in taped from that end on 18 Sept.
   H: 2769,                     // 9 ft 1 in ceiling, level throughout
   wall: 230,
-  study: { w: 280, h: 646 },   // study unit 280 (11 in) deep; cupboard carcase to 646, reeded counter 646–686 on top
+  study: { w: 280, h: 596 },   // study unit 280 (11 in) deep; cupboards to 596, then the counter's S-curve edge 596–686
   skirt: { h: 102, t: 20 },          // white marble skirting, 4 in, already laid
-  dado: { y: 646, h: 40, proj: 28, reeds: 4 },   // the study counter band carried round the corner: same 646–686 band, same reeds
+  // the study counter's edge carried round the corner: the same 596–686 band, the same shape (owner, 14 Dec: "put your
+  // chosen edge there too"). [off the wall, height] — drawings/studywall2.js prof.counter, its inner flat 6 off the wall
+  dado: { y: 596, h: 90, proj: 28, pts: (() => { const r = (v) => +v.toFixed(3), arc = Array.from({ length: 12 }, (_, i) => { const a = ((-90 + 15 * (i + 1)) * Math.PI) / 180; return [r(6 + 6.5 * Math.cos(a)), r(14 + 6 * Math.sin(a))]; }),
+    wave = Array.from({ length: 22 }, (_, i) => { const u = (i + 1) / 22; return [r(9 + 15 * (0.5 - 0.5 * Math.cos(Math.PI * u))), r(31 + 45 * u)]; });
+    return [[0, 0], [6, 0], [6, 8], ...arc, [6, 25], [9, 25], [9, 31], ...wave, [28, 76], [28, 88], [26, 90], [0, 90]]; })(), lines: [8, 20, 25, 31, 76, 88] },
   mould: { w: 72, proj: 26 },          // panel moulding, painted the wall colour — the owner's layered French profile (8 Oct, his photos)
   stile: 150, edge: 100,               // gap between panels; margin beside the door architrave and at the corner
   bays: 5,
   lamps: [1, 3, 5],                    // lamps centred inside tall panels 1, 3 and 5
-  short: { y0: 212, y1: 546 },
+  short: { y0: 212, y1: 496 },            // 50 shorter than before, so the 4 in under the rail stays
   tall: { y0: 796, top: 139 },         // 2769 − 139 = 2630: panels stop level with the TOP OF THE CASING CROWN
   door: { w: 762, h: 2311, arch: 153, frame: 51 }, // dressing door: 2 ft 6 in leaf in a 2 in frame each side = 2 ft 10 in
                                        // frame to frame (owner, 27 Sept). 7 ft 7 in high. Casing 2 in lining + 4 in
@@ -76,10 +80,9 @@ const RWALL = {
     });
     // end of the study cupboards, then the counter band running on unbroken as the rail
     o += R(0, 0, K.study.w, K.study.h) + `<g ${W(th)}>${R(40, 40, K.study.w - 40, K.study.h - 40)}</g>`;
-    const reed = K.dado.h / K.dado.reeds;
     [[0, aL], [aR, L]].forEach(([a, b]) => {
       o += R(a, K.dado.y, b, yDado);
-      for (let i = 1; i < K.dado.reeds; i++) o += Ln(a, K.dado.y + i * reed, b, K.dado.y + i * reed, W(th));
+      K.dado.lines.forEach((h) => (o += Ln(a, K.dado.y + h, b, K.dado.y + h, W(th))));
     });
     // panels
     [...bays, narrow].forEach(([a, b]) => { o += panel(a, K.short.y0, b, K.short.y1, th) + panel(a, K.tall.y0, b, yTall, th); });
@@ -120,13 +123,7 @@ const RWALL = {
     return o;
   }
 
-  function dadoPath() {
-    const y = K.dado.y, p = K.dado.proj;
-    const r = K.dado.h / K.dado.reeds / 2;
-    let d = `M 0 ${ey(y)} L ${p - r} ${ey(y)}`;
-    for (let i = 0; i < K.dado.reeds; i++) d += ` A ${r} ${r} 0 0 0 ${p - r} ${ey(y + (i + 1) * 2 * r)}`;
-    return d + ` L 0 ${ey(y + K.dado.h)} Z`;
-  }
+  const dadoPath = () => `M ${K.dado.pts.map(([d, h]) => `${d} ${f(ey(K.dado.y + h))}`).join(" L ")} Z`;
   function skirtPath() {
     const h = K.skirt.h, t = K.skirt.t;
     return `M 0 ${ey(0)} L ${t} ${ey(0)} L ${t} ${ey(h - 10)} L ${t - 10} ${ey(h)} L 0 ${ey(h)} Z`;
@@ -186,7 +183,7 @@ const RWALL = {
   LE.add(vE.X(300), vE.Y(ey(K.H)), "CEILING", "COVE LIGHT ABOVE");
   LE.add(vE.X(bays[0][0] + 18), vE.Y(ey(1900)), "TALL PANEL ×6", "WALL COLOUR");
   LE.add(vE.X(lx - K.lamp.span - 60), vE.Y(ey(K.lamp.y + 140)), "WALL LAMP ×4", "PANELS 1, 3, 5 AND THE RETURN");
-  LE.add(vE.X(K.study.w + 60), vE.Y(ey(yDado - 10)), "RAIL = STUDY COUNTER", "SAME 646–686 BAND");
+  LE.add(vE.X(K.study.w + 60), vE.Y(ey(yDado - 10)), "RAIL = STUDY COUNTER", "THE SAME S-CURVE EDGE, 3½ IN");
   LE.add(vE.X(K.study.w - 60), vE.Y(ey(300)), "STUDY CUPBOARDS", "END, 280 DEEP");
   LE.add(vE.X(bays[0][0] + 18), vE.Y(ey(280)), "SHORT PANEL ×6", "");
   LE.add(vE.X(K.study.w + 60), vE.Y(ey(60)), "SKIRTING", "");
@@ -220,7 +217,7 @@ const RWALL = {
    "One narrow panel on the wall past the door.",
    "Moulding, rail and skirting painted the wall colour.",
    "SELECTED after four schemes: the rail is the study counter",
-   "   band carried round the corner, and it dies into the casing.",
+   "   edge carried round the corner, and it dies into the casing.",
    "Skirting is white marble, 4 in, already laid.",
    "Casing 2 in lining + 4 in moulding = 6 in, 1068 overall;",
    "   crown at 8 ft 8 in, and the tall panels stop on that",
@@ -239,13 +236,13 @@ const RWALL = {
     s += chainV([v.Y(-M.proj), v.Y(0)], v.X(M.w) + 5, [M.proj], { from: v.X(M.w) + 1, size: 1.3 });
     s += text(22, 283, "WALL FACE BELOW · MITRED CORNERS", { size: 1.3, fill: THIN });
   }
-  s += heading(88, 238, "2 · RAIL", "SECTION · 1:2", 32);
+  s += heading(88, 238, "2 · RAIL", "SECTION · 1:3", 32);
   {
-    const s2 = 2, v = view(98, 252 - ey(yDado) / s2, s2, "Dado rail section");
-    s += v.g(`<rect x="-24" y="${ey(yDado + 15)}" width="24" height="${K.dado.h + 30}" fill="url(#hatchD2)" stroke="none"/><path d="${dadoPath()}" fill="url(#hatchD2)"/><line x1="0" y1="${ey(yDado + 15)}" x2="0" y2="${ey(K.dado.y - 15)}"/>`, 0.25);
+    const s2 = 3, v = view(99, 250 - ey(yDado) / s2, s2, "Dado rail section");
+    s += v.g(`<rect x="-24" y="${ey(yDado + 8)}" width="24" height="${K.dado.h + 12}" fill="url(#hatchD2)" stroke="none"/><path d="${dadoPath()}" fill="url(#hatchD2)"/><line x1="0" y1="${ey(yDado + 8)}" x2="0" y2="${ey(K.dado.y - 4)}"/>`, 0.25);
     s += chainV([v.Y(ey(yDado)), v.Y(ey(K.dado.y))], v.X(K.dado.proj) + 5, [K.dado.h], { from: v.X(K.dado.proj) + 1, size: 1.3 });
-    s += chainH([v.X(0), v.X(K.dado.proj)], v.Y(ey(yDado)) - 4, [K.dado.proj], { from: v.Y(ey(yDado)) - 1, size: 1.3 });
-    s += text(88, 283, "MATCHES THE COUNTER EDGE", { size: 1.3, fill: THIN });
+    s += chainH([v.X(0), v.X(K.dado.proj)], v.Y(ey(yDado)) - 2, [K.dado.proj], { from: v.Y(ey(yDado)) - 0.5, size: 1.3 });
+    s += text(88, 286, "THE COUNTER'S EDGE, SHEET 043", { size: 1.3, fill: THIN });
   }
   s += heading(145, 238, "3 · SKIRTING", "MARBLE · SECTION · 1:4", 40);
   {
@@ -253,7 +250,7 @@ const RWALL = {
     s += v.g(`<rect x="-40" y="${ey(K.skirt.h + 15)}" width="40" height="${K.skirt.h + 15}" fill="url(#hatchD5)" stroke="none"/><path d="${skirtPath()}" fill="url(#hatchD2)"/><line x1="0" y1="${ey(K.skirt.h + 15)}" x2="0" y2="${ey(0)}"/><line x1="-40" y1="${ey(0)}" x2="60" y2="${ey(0)}" stroke-width="${v.w(0.5)}"/>`, 0.25);
     s += chainV([v.Y(ey(K.skirt.h)), v.Y(ey(0))], v.X(K.skirt.t) + 6, [K.skirt.h], { from: v.X(K.skirt.t) + 1, size: 1.3 });
     s += chainH([v.X(0), v.X(K.skirt.t)], v.Y(ey(0)) + 4, [K.skirt.t], { from: v.Y(ey(0)) + 1, size: 1.3 });
-    s += text(145, 283, "WHITE MARBLE, ALREADY LAID · SQUARE WITH A SMALL TOP CHAMFER", { size: 1.3, fill: THIN });
+    s += text(145, 286, "WHITE MARBLE, ALREADY LAID · SQUARE WITH A SMALL TOP CHAMFER", { size: 1.3, fill: THIN });
   }
   s += heading(222, 238, "4 · WALL LAMP", "ELEVATION · 1:10 · ×4", 40);
   {
@@ -261,7 +258,7 @@ const RWALL = {
     const cx = 0;
     s += v.g(sconce(cx, v.w(0.12)), 0.25);
     s += chainH([v.X(-K.lamp.span - 60), v.X(K.lamp.span + 60)], v.Y(ey(K.lamp.y - 90)) + 3, [2 * (K.lamp.span + 60)], { from: v.Y(ey(K.lamp.y - 60)), size: 1.3 });
-    s += text(v.X(0), 283, "BRASS, FABRIC SHADES · CENTRED IN PANEL", { size: 1.3, fill: THIN, anchor: "middle" });
+    s += text(v.X(0), 286, "BRASS, FABRIC SHADES · CENTRED IN PANEL", { size: 1.3, fill: THIN, anchor: "middle" });
   }
 
   s += titleBlock({ title: "RIGHT WALL — PANEL MOULDING", sub: "Elevation · Plan · Section · Details", date: K.date, rev: K.rev, dwg: "AST-DR-007" });

@@ -13,7 +13,10 @@
 const path = require("path"), fs = require("fs"), vm = require("vm");
 const puppeteer = require(path.join(__dirname, "node_modules", "puppeteer-core"));
 const ROOT = path.join(__dirname, "..", "..");
-const CAD = path.join(ROOT, "cad"), OUT = path.join(CAD, "print");
+// DRAFT=1: sheets for the owner to approve — reads build/final/<key>.svg, takes the sheets named in the order given, and
+// writes the PDFs to build/draft, leaving the site's own drawings and print sets alone.
+const DRAFT = !!process.env.DRAFT;
+const CAD = path.join(ROOT, DRAFT ? "build/final" : "cad"), OUT = DRAFT ? path.join(ROOT, "build", "draft") : path.join(CAD, "print");
 fs.mkdirSync(OUT, { recursive: true });
 
 // ── which drawings, in the site's order, and how they group ──────────────────────────────────────────────────────
@@ -31,7 +34,7 @@ function siteOrder() {
   })(ctx.window.PROJECT);
   return seen.filter((k) => fs.existsSync(path.join(CAD, k + ".svg")));
 }
-const JOIN = { "studywall-arch-sections": "studywall-arch", "studywall-details2": "studywall-arch", "wardrobe-interiors-right": "wardrobe-interiors" };   // the arched study wall: elevation + sections + details, one set
+const JOIN = { "studywall-flat-sections": "studywall-flat", "studywall-details2": "studywall-flat", "studywall-mouldings": "studywall-flat", "wardrobe-interiors-right": "wardrobe-interiors" };   // the study wall: elevation + sections + details + mouldings, one set
 const family = (k) => JOIN[k] || k.replace(/-(details|3d)$/, "");
 
 // ── in the browser: drop the mm layer, convert the notes, thicken, and map the ink ───────────────────────────────
@@ -41,13 +44,13 @@ const PREPARE = String.raw`
   const ftin = (mm) => { const t = Math.round(mm / 25.4 * 8) / 8; let ft = Math.floor(t / 12), r = t - ft * 12, w = Math.floor(r), e = Math.round((r - w) * 8);
     if (e === 8) { e = 0; w++; } if (w === 12) { w = 0; ft++; } const i = (w || !e ? w : "") + FR[e] + '"'; return ft ? ft + "'-" + i : i; };
   const IMP = "(?:\\d+[½¼¾⅛⅜⅝⅞]?|[½¼¾⅛⅜⅝⅞])\\s?(?:in|IN)\\b|\\d+\\s?(?:ft|FT)(?:\\s?\\d+(?:[½¼¾⅛⅜⅝⅞])?\\s?(?:in|IN)\\b)?";
-  const KEEP = [/\b9292\b/g, /\bREVISION \d+/g, /\bREF\. \d+/g, /\b(?:L[1-3]|R[1-4])\b/g];   // a veneer code, revision and reference numbers, the wardrobe bays — not sizes
+  const KEEP = [/\b(?:\d+\s)?\d+\/(?:8|16)\s?(?:"|in\b)/gi, /\b\d{4}\s?K\b/g, /\bSHEETS? \d+/gi, /\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|June?|July?|Aug|Sept?|Oct|Nov|Dec)\b/gi, /\b9292\b/g, /\bREVISION \d+/g, /\bREF\. \d+/g, /\b(?:L[1-3]|R[1-4])\b/g];   // a light colour, a sheet number, a date, a veneer code, revision and reference numbers, the wardrobe bays — not sizes
   const FIX = { "6 AND 10 IN": "0¼\" AND 0⅜\" IN" };                          // single figures that are mm, said in words
   const conv = (s) => {
     let o = s, kept = [];
     KEEP.forEach((re) => (o = o.replace(re, (m) => { kept.push(m); return "\u0000" + (kept.length - 1) + "\u0001"; })));
     if (FIX[o.trim()]) return FIX[o.trim()];
-    const SC = "(?:APPROX\\s+)?(?:SCALE\\s+)?1:\\d+(?:\\.\\d+)?";                // a scale means nothing once the page is enlarged
+    const SC = "(?:APPROX\\s+)?(?:SCALE\\s+)?(?:2:1|1:\\d+(?:\\.\\d+)?)";                // a scale means nothing once the page is enlarged
     o = o.replace(new RegExp("\\s*·\\s*" + SC, "g"), "").replace(new RegExp("\\b" + SC + "\\s*·\\s*", "g"), "").replace(new RegExp("\\b" + SC, "g"), "");
     o = o.replace(new RegExp("(" + IMP + ")\\s*\\(\\s*\\d{2,5}\\s*\\)", "g"), "$1");                    // 2 ft 3 in (686)
     o = o.replace(new RegExp("(\\d{2,5}(?:\\.\\d+)?)(\\s+[A-Za-z]+)?\\s*\\(\\s*(?:" + IMP + ")[^)]*\\)", "g"), (m, n, w) => ftin(+n) + (w || ""));  // 1219 (4 FT)
@@ -176,7 +179,7 @@ function findViews(occ, tbBox, heads, els) {
   const span = (h, g) => Math.min(h.x + h.w, g.x + g.w) - Math.max(h.x, g.x);           // how far two headings' rules overlap
   H.forEach((h) => { h.bottom = Math.min(288, ...H.filter((g) => g !== h && g.y > h.y + 3 && (span(h, g) > 8 || (g.x >= h.x - 25 && g.x < h.x + h.w - 8))).map((g) => g.top)); });
   H.forEach((h) => { h.right = Math.min(411, ...H.filter((g) => g.x > h.x + 5 && g.top < h.bottom && g.bottom > h.top + 1).map((g) => g.x - 1.5)); });
-  const views = H.map((h) => ({ name: h.t, nts: /APPROX|AXONOMETRIC|ISOMETRIC|NOT TO SCALE/i.test(h.sub), den: (/APPROX|AXONOMETRIC|ISOMETRIC|NOT TO SCALE/i.test(h.sub) ? 0 : +((h.sub.match(/\b1:(\d+(?:\.\d+)?)/) || [])[1] || 0)), cell: { x0: h.x - 2, y0: h.top, x1: h.right, y1: h.bottom }, x0: h.x, y0: h.y - 3, x1: h.x + h.w, y1: h.y + 5.5, n: 1, els: [] }));
+  const views = H.map((h) => ({ name: h.t, nts: /APPROX|AXONOMETRIC|ISOMETRIC|NOT TO SCALE/i.test(h.sub), den: (/APPROX|AXONOMETRIC|ISOMETRIC|NOT TO SCALE/i.test(h.sub) ? 0 : /\b2:1\b/.test(h.sub) ? 0.5 : +((h.sub.match(/\b1:(\d+(?:\.\d+)?)/) || [])[1] || 0)), cell: { x0: h.x - 2, y0: h.top, x1: h.right, y1: h.bottom }, x0: h.x, y0: h.y - 3, x1: h.x + h.w, y1: h.y + 5.5, n: 1, els: [] }));
   // each piece goes to the cell that holds its centre (the one whose heading is nearest above, where cells overlap)
   const strays = [];
   els.forEach(([x0, y0, x1, y1], i) => {
@@ -254,10 +257,11 @@ function planPages(sheet, P) {
   sheet.views.forEach((r) => {
     const w = r.x1 - r.x0 + 2 * PAD, h = r.y1 - r.y0 + 2 * PAD, fit = Math.min(A.w / w, A.h / h);
     // a view that would print no bigger than it does on the whole-sheet page gets no page of its own
-    if (fit < 1.35 * Math.min(A.w / 420, A.h / 297)) return;
+    // (a drawing that shares its sheet with others always does: its lettering grows to a readable size there)
+    if (fit < ((r.den || r.nts) && sheet.views.length > 1 ? 1 : 1.35) * Math.min(A.w / 420, A.h / 297)) return;
     // the largest standard scale the page holds; a view drawn to no scale (3D, notes, tables) just fills the page
     let s = Math.min(fit, P.MAXS), N = 0;
-    if (r.den) { const want = r.den / s; N = STD.find((n) => n >= want - 1e-6) || 0; if (N) s = r.den / N; }
+    if (r.den) { const want = r.den / s; N = (r.den < 1 ? [0.5, ...STD] : STD).find((n) => n >= want - 1e-6) || 0; if (N) s = r.den / N; }
     pages.push({ view: r, box: [r.x0 - PAD, r.y0 - PAD, w, h], s, N, name: r.name || "Detail" });
   });
   return pages;
@@ -320,7 +324,8 @@ function familyHTML(famTitle, sheets, P) {
     pages.forEach((p, pi) => {
       const [x, y, w, h] = p.box, ref = `${id}p${pi}`;
       // the subtitle states the printed scale; a 3D view says it has none; a table or notes says nothing
-      const scaleText = p.N ? `SCALE 1:${p.N}${IMPERIAL[p.N] ? ` (${IMPERIAL[p.N]})` : p.N === 1 ? " (FULL SIZE)" : ""} @ ${P.name}` : p.view.nts ? "NOT TO SCALE" : "";
+      const ratio = p.N === 0.5 ? "2:1" : `1:${p.N}`;
+      const scaleText = p.N ? `SCALE ${ratio}${IMPERIAL[p.N] ? ` (${IMPERIAL[p.N]})` : p.N === 1 ? " (FULL SIZE)" : p.N < 1 ? " (TWICE FULL SIZE)" : ""} @ ${P.name}` : p.view.nts ? "NOT TO SCALE" : "";
       const src = p.view.els ? p.view.els.map((i) => sh.els[i][4]).join("") : sh.inner;
       // lettering up to a size a carpenter reads easily on the paper — figures about 3.2 mm, notes about 2.4 mm —
       // within limits, so nothing grows into the drawing; the subtitle takes this page's real scale
@@ -335,7 +340,7 @@ function familyHTML(famTitle, sheets, P) {
         }
         return `<text${at}>${tx}</text>`; });
       defs += `<g id="${ref}">${html}</g>`;
-      body += page(sh, fixCaps(sentence(p.name)), sh.tsub, p.N ? `1:${p.N} @ ${P.name}` : "NTS",
+      body += page(sh, fixCaps(sentence(p.name)), sh.tsub, p.N ? `${ratio} @ ${P.name}` : "NTS",
         `<svg viewBox="${x} ${y} ${w} ${h}" style="width:${mm(w * p.s)};height:${mm(h * p.s)}${p.view.els ? ";overflow:visible" : ""}"><use href="#${ref}"/></svg>`, p.N ? scaleBar(p.N, P) : "");   // lettering enlarged past the view's box stays whole
     });
   });
@@ -366,7 +371,7 @@ function familyHTML(famTitle, sheets, P) {
   const want = process.argv.slice(2);
   // sets with a generator of their own (their index entry names it in "own") are left alone here
   const OWN = (() => { try { return Object.entries(JSON.parse(fs.readFileSync(path.join(OUT, "index.json"), "utf8"))).filter(([, v]) => v.own).map(([k, v]) => [k, v.own]); } catch (e) { return []; } })();
-  const order = siteOrder().filter((k) => !want.length || want.includes(k) || want.includes(family(k)));
+  const order = DRAFT ? want : siteOrder().filter((k) => !want.length || want.includes(k) || want.includes(family(k)));
   const fams = {};
   order.forEach((k) => (fams[family(k)] = fams[family(k)] || []).push(k));
   const b = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: "new" });

@@ -33,7 +33,8 @@ window.MODEL3D = (function () {
     };
     // the bed in the bed-wall niche (AST-DR-034/035): no headboard — the frame 1 in off the plaster, 2 in past the mattress
     const drF = pT / 2 + 5 + 400, bed = { w: 1929, l: 2108 }, bedHead = L - 45, bedFoot = bedHead - bed.l;   // headboard + base (AST-DR-035 rev 4)
-    const desk = { L: 2286, D: 787, H: 750 };   // 2 ft 7 in deep (owner, 23 Oct) desk.back = yP - pT / 2 - 50; desk.front = desk.back - desk.D;
+    const desk = { L: 2286, D: 787, H: 750 };   // 2 ft 7 in deep (owner, 23 Oct)
+    desk.back = yP - pT / 2 - 50; desk.front = desk.back - desk.D;   // 2 in off the glass
     return { cx, yP, pT, RUN, pAt, drF, bed, bedFoot, bedHead, desk };
   }
 
@@ -76,7 +77,7 @@ window.MODEL3D = (function () {
     const S = SHELL, R = RWALL, H = S.H, Wd = S.wStudy, L = R.run + R.door.w + R.ret;
     const P = [];
     // the walls that are decided carry their own elevations, exactly as drawn
-    P.push({ id: "study", w: Wd, h: H, tf: `translate3d(0px,0px,0px)`, art: view("studywall", "Wall elevation") });
+    P.push({ id: "study", w: Wd, h: H, tf: `translate3d(0px,0px,0px)`, art: view("studywall-flat", "Study wall elevation") });
     P.push({ id: "right", w: L, h: H, tf: `translate3d(${Wd}px,0px,0px) rotateY(-90deg)`, art: view("rightwall", "Right wall elevation") });
     // The left wall plane runs from the bed end back to the study end, so its elevation — drawn
     // the other way round — is flipped rather than redrawn.
