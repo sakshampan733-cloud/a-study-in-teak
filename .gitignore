@@ -21,3 +21,6 @@ tools/vanity3ft/
 
 # Poly Haven CC0 scans (large; re-downloadable)
 tools/walk/tex/ph/
+
+# textures the film makes for itself (wood_tex.py, book_tex.py)
+tools/walk/tex/hyper/
