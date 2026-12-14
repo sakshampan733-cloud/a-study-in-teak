@@ -29,24 +29,25 @@ def drop(*pre, keep=()):
         if o.name.startswith(pre) and not o.name.startswith(tuple(keep) or ("\0",)): D.objects.remove(o, do_unlink=True)
 
 # ═════ the veneer ═════
-def diva(name, gloss=.045, val=1.0, wave=1.0):
-    """stained veneer under a closed-pore gloss polish: the wood scatters, the lacquer mirrors. Two surfaces, two normals."""
-    g = G(name); uv = g("UVMap"); sz = g("Mapping", {0: uv, 3: (1 / 1.32, 1 / 2.64, 1)}); tc = g("TexCoord"); ob = tc.outputs["Object"]
-    c = g("TexImage", {0: sz}, image=image(TX + "diva_col.jpg"), extension="REPEAT", interpolation="Cubic"); rb = g("TexImage", {0: sz}, image=image(TX + "diva_band.jpg", True), extension="REPEAT", interpolation="Cubic"); mi = g("TexImage", {0: g("Mapping", {0: uv, 3: (4, 4, 1)})}, image=image(TX + "diva_micro.jpg", True), extension="REPEAT", interpolation="Cubic")
-    oi = g("ObjectInfo"); tint = g.math("ADD", .93 * val, g.math("MULTIPLY", oi.outputs["Random"], .15 * val)); pore = g("MapRange", {0: mi.outputs[0], 1: .15, 2: .72, 3: .62, 4: 1.0}).outputs[0]
-    col = g("VectorMath", {0: c.outputs[0], "Scale": g.math("MULTIPLY", pore, tint)}, operation="SCALE").outputs[0]
+def diva(name, sheen=.37, val=1.0):
+    """stained veneer under an open-pore SATIN polish (owner, 15 Dec: "satin, to be exact… it looks like glass"). The film is thin and
+    follows the wood, so light lands as a broad soft glow that the grain breaks up; nothing is ever mirrored in it."""
+    g = G(name); uv = g("UVMap"); sz = g("Mapping", {0: uv, 3: (1 / 1.32, 1 / 2.64, 1)}); tc = g("TexCoord"); ob = tc.outputs["Object"]; T_ = lambda f, data, v=sz: g("TexImage", {0: v}, image=image(TX + f, data), extension="REPEAT", interpolation="Cubic").outputs[0]
+    c = T_("diva_col.jpg", False); rb = T_("diva_band.jpg", True); rel = T_("diva_rel.jpg", True); mi = T_("diva_micro.jpg", True, g("Mapping", {0: uv, 3: (4, 4, 1)}))
+    oi = g("ObjectInfo"); tint = g.math("ADD", .95 * val, g.math("MULTIPLY", oi.outputs["Random"], .16 * val)); pore = g("MapRange", {0: mi, 1: .15, 2: .72, 3: .34, 4: 1.0}).outputs[0]
+    col = g("VectorMath", {0: c, "Scale": g.math("MULTIPLY", pore, tint)}, operation="SCALE").outputs[0]
     V = lambda op, a, b=None, **k: g("VectorMath", {0: a, **({1: b} if b is not None else {}), **k}, operation=op).outputs[0]
     # the fibres lean out of the sheet, one way in one band and the other way in the next: light and dark change places as you walk
     ge = g("NewGeometry"); N = ge.outputs["Normal"]; U = g("Tangent", direction_type="UV_MAP").outputs[0]; T = V("NORMALIZE", V("CROSS_PRODUCT", N, U))
-    lean = g.math("MULTIPLY", g.math("SUBTRACT", rb.outputs[0], .5), .32); NF = V("NORMALIZE", V("ADD", N, V("SCALE", T, Scale=lean)))
-    grain = g("Bump", {"Strength": .30, "Distance": .00012, "Height": mi.outputs[0], "Normal": NF})
-    # the polish: edges eased by hand, a long slow wave from the sanding block, dust nibs, and cloth marks in the shine
-    ease = g("Bevel", {"Radius": .0009}, samples=4); w1 = g("TexNoise", {"Vector": ob, "Scale": 9, "Detail": 1.5}).outputs[0]; w2 = g("TexNoise", {"Vector": ob, "Scale": 65, "Detail": 1}).outputs[0]
-    h = g.math("ADD", g.math("MULTIPLY", w1, .00042 * wave), g.math("ADD", g.math("MULTIPLY", w2, .000022 * wave), g.math("MULTIPLY", mi.outputs[0], .0000022))); lac = g("Bump", {"Strength": 1.0, "Distance": 1.0, "Height": h, "Normal": ease.outputs[0]})
-    sm = g("TexNoise", {"Vector": ob, "Scale": 3.2, "Detail": 10, "Roughness": .66, "Distortion": .6}).outputs[0]; ro = g("MapRange", {0: sm, 1: .38, 2: .68, 3: gloss * .7, 4: gloss * 2.1}).outputs[0]
-    wood = g("BsdfPrincipled", {"Base Color": col, "Roughness": .50, "IOR": 1.35, "Specular Tint": (1, .74, .52, 1), "Anisotropic": .55, "Tangent": T, "Normal": grain, "Coat Weight": 1.0, "Coat Roughness": ro, "Coat IOR": 1.52, "Coat Normal": lac, "Coat Tint": (1, .965, .91, 1)})
+    lean = g.math("MULTIPLY", g.math("SUBTRACT", rb, .5), .20); NF = V("NORMALIZE", V("ADD", N, V("SCALE", T, Scale=lean)))
+    grain = g("Bump", {"Strength": .55, "Distance": .00016, "Height": mi, "Normal": NF})
+    # the surface under your palm: open pores, raised grain, and the slight unevenness of something sanded and polished by hand; edges eased
+    ease = g("Bevel", {"Radius": .0011}, samples=4); w1 = g("TexNoise", {"Vector": ob, "Scale": 14, "Detail": 3}).outputs[0]
+    h = g.math("ADD", g.math("MULTIPLY", w1, .00022), g.math("ADD", g.math("MULTIPLY", rel, .00030), g.math("MULTIPLY", mi, .00017))); film = g("Bump", {"Strength": 1.0, "Distance": 1.0, "Height": h, "Normal": ease.outputs[0]})
+    sm = g("TexNoise", {"Vector": ob, "Scale": 4.5, "Detail": 10, "Roughness": .68, "Distortion": .5}).outputs[0]; ro = g.math("ADD", g("MapRange", {0: rel, 1: .25, 2: .80, 3: sheen + .08, 4: sheen - .07}).outputs[0], g("MapRange", {0: sm, 1: .35, 2: .68, 3: -.035, 4: .055}).outputs[0])
+    wood = g("BsdfPrincipled", {"Base Color": col, "Roughness": .58, "IOR": 1.38, "Specular Tint": (1, .78, .58, 1), "Anisotropic": .35, "Tangent": T, "Normal": grain, "Coat Weight": .72, "Coat Roughness": ro, "Coat IOR": 1.46, "Coat Normal": film, "Coat Tint": (1, .975, .94, 1)})
     g("OutputMaterial", {0: wood}); return g.m
-DIVA = diva("hy_diva"); DIVA_DESK = diva("hy_diva_polish", .030, 1.02, .7)
+DIVA = diva("hy_diva"); DIVA_DESK = diva("hy_diva_desk", .34, 1.02)
 
 def uv_grain(me, way, seed):
     """lay the veneer on: u across the grain, v along it, in metres. way = x | z | y, or 'ring' (a mitred frame) or 'auto' by the box"""
