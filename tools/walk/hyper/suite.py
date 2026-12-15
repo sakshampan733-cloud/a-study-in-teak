@@ -1,6 +1,6 @@
 # The suite for the new film (owner, 15 Dec: "hyper-realistic… go all out", no AI video). Starts from the finished November scene
 # and replaces what gave it away. Run:  Blender -b build/master/stills/real.blend --python tools/walk/hyper/suite.py -- <out.blend>
-import bpy, bmesh, math, os, sys, json, random
+import bpy, bmesh, math, os, sys, json, random, zlib
 import numpy as np
 from mathutils import Vector, Matrix, noise
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))) + "/"; HY = R + "tools/walk/hyper/"; TX = R + "tools/walk/tex/hyper/"
@@ -185,7 +185,7 @@ def rewood():
             if sl.material and sl.material.name in ("dark_diva_crown", "teak_desk"):
                 if not o.data.uv_layers.get("UVMap") or not o.get("hy"):
                     if o.data.users > 1: o.data = o.data.copy()
-                    M_ = o.matrix_world.to_3x3(); uv_grain(o.data, "auto", hash(o.name) % 9973); o["hy"] = 1
+                    M_ = o.matrix_world.to_3x3(); uv_grain(o.data, "auto", zlib.crc32(o.name.encode()) % 9973); o["hy"] = 1
                 sl.material = DIVA if sl.material.name == "dark_diva_crown" else DIVA_DESK
 use("vetra.py"); print("blocks", replace_partition(sc), flush=True); study_wall(); books(); rewood(); use("chair.py"); chair(); use("curtain.py")
 if os.path.exists(HY + "light.py"): use("light.py")
