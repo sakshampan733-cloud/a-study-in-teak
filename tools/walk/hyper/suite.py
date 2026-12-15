@@ -29,12 +29,12 @@ def drop(*pre, keep=()):
         if o.name.startswith(pre) and not o.name.startswith(tuple(keep) or ("\0",)): D.objects.remove(o, do_unlink=True)
 
 # ═════ the veneer ═════
-def diva(name, sheen=.37, val=1.0):
+def diva(name, sheen=.37, val=1.0, tex="diva", size=(1.32, 2.64), pores=.34):
     """stained veneer under an open-pore SATIN polish (owner, 15 Dec: "satin, to be exact… it looks like glass"). The film is thin and
     follows the wood, so light lands as a broad soft glow that the grain breaks up; nothing is ever mirrored in it."""
-    g = G(name); uv = g("UVMap"); sz = g("Mapping", {0: uv, 3: (1 / 1.32, 1 / 2.64, 1)}); tc = g("TexCoord"); ob = tc.outputs["Object"]; T_ = lambda f, data, v=sz: g("TexImage", {0: v}, image=image(TX + f, data), extension="REPEAT", interpolation="Cubic").outputs[0]
-    c = T_("diva_col.jpg", False); rb = T_("diva_band.jpg", True); rel = T_("diva_rel.jpg", True); mi = T_("diva_micro.jpg", True, g("Mapping", {0: uv, 3: (4, 4, 1)}))
-    oi = g("ObjectInfo"); tint = g.math("ADD", .95 * val, g.math("MULTIPLY", oi.outputs["Random"], .16 * val)); pore = g("MapRange", {0: mi, 1: .15, 2: .72, 3: .34, 4: 1.0}).outputs[0]
+    g = G(name); uv = g("UVMap"); sz = g("Mapping", {0: uv, 3: (1 / size[0], 1 / size[1], 1)}); tc = g("TexCoord"); ob = tc.outputs["Object"]; T_ = lambda f, data, v=sz: g("TexImage", {0: v}, image=image(TX + f, data), extension="REPEAT", interpolation="Cubic").outputs[0]
+    c = T_(tex + "_col.jpg", False); rb = T_(tex + "_band.jpg", True); rel = T_(tex + "_rel.jpg", True); mi = T_("diva_micro.jpg", True, g("Mapping", {0: uv, 3: (4, 4, 1)}))
+    oi = g("ObjectInfo"); tint = g.math("ADD", .95 * val, g.math("MULTIPLY", oi.outputs["Random"], .16 * val)); pore = g("MapRange", {0: mi, 1: .15, 2: .72, 3: pores, 4: 1.0}).outputs[0]
     col = g("VectorMath", {0: c, "Scale": g.math("MULTIPLY", pore, tint)}, operation="SCALE").outputs[0]
     V = lambda op, a, b=None, **k: g("VectorMath", {0: a, **({1: b} if b is not None else {}), **k}, operation=op).outputs[0]
     # the fibres lean out of the sheet, one way in one band and the other way in the next: light and dark change places as you walk
@@ -187,6 +187,6 @@ def rewood():
                     if o.data.users > 1: o.data = o.data.copy()
                     M_ = o.matrix_world.to_3x3(); uv_grain(o.data, "auto", zlib.crc32(o.name.encode()) % 9973); o["hy"] = 1
                 sl.material = DIVA if sl.material.name == "dark_diva_crown" else DIVA_DESK
-use("vetra.py"); print("blocks", replace_partition(sc), flush=True); study_wall(); books(); rewood(); use("chair.py"); chair(); use("curtain.py")
+use("vetra.py"); print("blocks", replace_partition(sc), flush=True); study_wall(); books(); rewood(); use("chair.py"); chair(); use("curtain.py"); use("bedroom.py"); bed_wall(); bedding(); use("mirror.py"); mirror()
 if os.path.exists(HY + "light.py"): use("light.py")
 out = sys.argv[sys.argv.index("--") + 1]; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out), compress=False); print("SAVED", out, len(sc.objects))
