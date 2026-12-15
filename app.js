@@ -47,7 +47,7 @@ const IMG = {
   overview: "assets/refs/desk-ref-1.jpg", veneer: "assets/refs/desk-ref-1-detail.jpg", doors: "assets/refs/door-ref-1.jpg",
   principles: "assets/refs/paint-ref-1-warm-cream-room-sheer-curtains.jpg",
   problems: "assets/refs/walls-ref-1-panel-moulding.jpg",
-  study: "assets/refs/wall-ref-1-library-pilasters.jpg", walls: "assets/refs/walls-ref-1-panel-moulding.jpg", bedroom: "assets/refs/bed-ref-1-low-platform-bed.jpg",
+  study: "assets/refs/wall-ref-1-library-pilasters.jpg", walls: "assets/refs/walls-ref-1-panel-moulding.jpg", bedroom: "assets/renders/r_bed.jpg",
   dressing: "assets/refs/wardrobe-ref-2-steel-leaded-doors-wide.jpg", bathroom: "assets/refs/bathroom-ref-1-painted-ceiling-linework.jpg", lighting: "assets/refs/wall-ref-4-dark-study-bands-sconces.jpg",
   stack: "assets/refs/wall-ref-1-library-pilasters.jpg", footer: "assets/refs/desk-ref-1-detail.jpg",
 };
@@ -115,7 +115,7 @@ function overview() {
 
   const chapters = [
     { title: "The Study", ids: ["study", "walls"], img: "assets/refs/wall-ref-4-dark-study-bands-sconces.jpg", line: "The teak desk, the full-height study wall, and the panelled walls either side." },
-    { title: "The Bedroom", ids: ["bedroom"], img: "assets/refs/bed-ref-1-low-platform-bed.jpg", line: "The bed, the parchment bed wall, and the TV unit or side drawers." },
+    { title: "The Bedroom", ids: ["bedroom"], img: "assets/renders/r_bed.jpg", line: "The bed, the parchment bed wall, and the TV unit or side drawers." },
     { title: "The Bathroom", ids: ["bathroom"], img: "assets/refs/bathroom-ref-1b-painted-ceiling-detail.jpg", line: "A ceiling with fine black hand-painted linework, and the vanity below." },
     { title: "The Dressing", ids: ["dressing"], img: "assets/refs/wardrobe-ref-3-steel-leaded-doors-closeup.jpg", line: "Lit white-glass wardrobes in steel frames, and a folding mirror." },
     { title: "The Fabric", ids: ["veneer", "doors", "lighting"], img: "assets/refs/door-ref-1.jpg", line: "One veneer, warm cream paint, three identical doors, and every light on one dimmer plan." },
@@ -140,7 +140,7 @@ function overview() {
     { id: "shelf", tab: "study", title: "The Study Wall", img: "assets/refs/wall-ref-4-dark-study-bands-sconces.jpg" },
     { id: "door", tab: "doors", title: "The Doors", img: "assets/refs/door-ref-1.jpg" },
     { id: "wardrobe", tab: "dressing", title: "The Wardrobes", img: "assets/refs/wardrobe-ref-3-steel-leaded-doors-closeup.jpg" },
-    { id: "bed", tab: "bedroom", title: "The Bed", img: "assets/refs/bed-ref-1-low-platform-bed.jpg" },
+    { id: "bed", tab: "bedroom", title: "The Bed", img: "assets/renders/r_bed.jpg" },
   ].map((p, i) => {
     const item = P.tabs.find((t) => t.id === p.tab).items.find((x) => x.id === p.id);
     const lead = item.parts.find((x) => x.value && !x.inherit)?.value || "";

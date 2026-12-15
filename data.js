@@ -552,7 +552,6 @@ window.PROJECT = {
           video: { src: "assets/video/bed-film.mp4", poster: "assets/video/bed-film.jpg", caption: "The bed on its own — no bedding, no pillows, no side tables (owner, 23 Oct): no mattress either — just the gloss-black storage base with its rounded corners and the suede headboard in its thin black frame, the suede only above the base. In the model's current finish; the bed's finish is still open." },
           refs: [
             { src: "assets/refs/bedwall-ref-6-plaster-grid-bed.jpg", caption: "Your ref (3 Oct) — THIS bed: low dark-wood platform on turned feet, slim upholstered headboard (owner: the same exact bed and headboard)" },
-            { src: "assets/refs/bed-ref-1-low-platform-bed.jpg", caption: "Bed reference (Newberry Projects) — low bed with a thick upholstered base" },
           ],
           parts: [
             { label: "Storage (owner, 23 Oct)", value: "The mattress sits in the base, not on top of it: the top is four lift-up lids an inch below a rim that runs round the sides and the foot (the headboard closes the head end), so the mattress cannot slide. Under the lids are four compartments, about 9 in deep, split by a spine down the middle and a rail across. Each lid hinges on the spine, lifts from your side of the bed, and is held open by two gas struts, one at each end of its compartment. Lids in the base's gloss black for now — their finish may change. AST-DR-035 revision 8, detail 3." },
