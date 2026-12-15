@@ -2,9 +2,9 @@
 # difference is just the thickness of the marble. That's it." One box in burl, 5 ft × 2 ft, hung 6 in off the floor; an ordinary 18 mm slab lies on
 # its top and others hang on its front as the drawer fronts, 3 ft wide, over the tap. So the marble stands 18 mm above the burl and 18 mm in
 # front of it, nowhere more. Otherwise AST-DR-021 rev 8: full-size fronts 2 mm apart, no borders; the left end one deep drawer (handle across),
-# the right end a pull-out; marble drawers push to open; body 2 ft tall, the bowl 4 in. The mirror over it is not touched.
+# the right end a pull-out; marble drawers push to open; body 2 ft tall. Basin, tap and the mirrors to choose from: kohler.py.
 # x from the vanity's left end, d out from the wall, h up from the floor, mm.
-VA = dict(L=1524, D=610, CL=152, TOP=762, SL=18, B0=457, B1=1371, AX=914, MID=552, J=2.0, BC=254, R=203, H=102, tap=944)
+VA = dict(L=1524, D=610, CL=152, TOP=762, SL=18, B0=457, B1=1371, AX=914, MID=552, J=2.0)
 def vw(x, d, h): return Vector((7.317 - x / 1000, -2.718 + d / 1000, h / 1000))
 def photo_mat(nm, tex, size, mirror=True, **k):
     """a polished sheet: the photograph's colour, laid in metres, under a film; k: rough, coat, crough, val, wave"""
@@ -65,7 +65,6 @@ def vanity():
             if 5.7 < c.x < 7.35 and -2.75 < c.y < -2.0 and c.z < 1.3: D.objects.remove(o, do_unlink=True)
     stone = stone_everywhere(); red = photo_mat("hy_burl_red", "burlr", (1.10, 1.26), rough=.42, crough=.06, coat=1.0, wave=.00016, val=1.15)      # the ends are the one wood the owner wants glossy
     g = G("hy_steel"); ob = g("TexCoord").outputs["Object"]; n = g("TexNoise", {"Vector": ob, "Scale": 60, "Detail": 4}).outputs[0]; p = g("BsdfPrincipled", {"Base Color": (.71, .69, .665, 1), "Metallic": 1.0, "Roughness": g("MapRange", {0: n, 1: .3, 2: .7, 3: .13, 4: .21}).outputs[0], "Normal": g("Bevel", {"Radius": .0008}, samples=4).outputs[0]}); g("OutputMaterial", {0: p}); steel = g.m
-    g = G("hy_china"); p = g("BsdfPrincipled", {"Base Color": (.80, .785, .75, 1), "Roughness": .25, "IOR": 1.52, "Subsurface Weight": .25, "Subsurface Radius": (.004, .0035, .003), "Subsurface Scale": 1.0, "Coat Weight": 1.0, "Coat Roughness": .03, "Coat IOR": 1.52}); g("OutputMaterial", {0: p}); china = g.m
     K = VA; L, DE, CL, SL, B0, B1, AX, MID, J = (K[k] for k in ("L", "D", "CL", "SL", "B0", "B1", "AX", "MID", "J")); BT = K["TOP"] - SL; j = J / 2; dark = mat("plinth_dark")
     o = vbox("van_core", (3, 0, CL + 4), (L - 3, DE - 21, BT - 4), dark, 0)                # what shows in the joints: shadow
     # the box: burl, one top level from end to end; the marble only lies on it
@@ -82,13 +81,7 @@ def vanity():
         e = 14; y = DE + 30; A, B = ((x, y, h - l / 2 - e), (x, y, h + l / 2 + e)) if upright else ((x - l / 2 - e, y, h), (x + l / 2 + e, y, h)); rod(nm, [vw(*A), vw(*B)], .006, steel)
         for s_ in (-1, 1): q = (x, h + s_ * l / 2) if upright else (x + s_ * l / 2, h); rod(nm + "_post", [vw(q[0], DE - 1, q[1]), vw(q[0], y, q[1])], .0045, steel)
     handle("van_handle_left", B0 / 2, 662, 160, False); handle("van_handle_pull", (B1 + L) / 2, 662, 96, False)
-    # the bowl, turned to the drawing's line: 16 in across, 4 in high
-    R, H, z = K["R"], K["H"], K["TOP"]; pr = [(0, 1.2), (58, 1.2), (61, 0)] + bez((61, 0), (112, 0), (R, 36), (R, H), 40) + [(R - 6 + 6 * math.cos(t), H + 4 * math.sin(t)) for t in np.linspace(0, math.pi, 12)[1:]] + bez((R - 12, H), (R - 12, 46), (105, 14), (58, 14), 40) + [(24, 13.2)]
-    turned("van_bowl", [(r, z + h) for r, h in pr] + [(22.5, z + 12)], vw(AX, K["BC"], 0), china, 220)
-    turned("van_waste", [(23, z + 11), (23.2, z + 14.2), (21, z + 15.4), (17, z + 15.2), (16.6, z + 13.8), (16, z + 13.8), (15.6, z + 16.4), (12, z + 18.0), (0, z + 18.6)], vw(AX, K["BC"], 0), steel, 96)
-    # the tap out of the wall, dead over the bowl: a square spout, its plate, its lever
-    t = K["tap"]; vbox("van_spout", (AX - 11, 4, t + 8), (AX + 11, 229, t + 30), steel, .0018, 4); vbox("van_spout_drop", (AX - 10.9, 207.1, t - 12), (AX + 10.9, 228.9, t + 10), steel, .0018, 4); vbox("van_tap_plate", (AX - 30, 8, t - 11), (AX + 30, 17, t + 49), steel, .0016, 3)
-    vbox("van_lever_plate", (AX - 160, 8, t - 11), (AX - 100, 17, t + 49), steel, .0016, 3); turned("van_lever", [(0, 0), (17, 0), (17, 22), (16, 24), (0, 24)], vw(AX - 130, 16, t + 19), steel, 64, "Y"); vbox("van_lever_arm", (AX - 134.5, 30, t + 19), (AX - 125.5, 38, t + 78), steel, .0015, 3)
+    fittings(AX, K["TOP"], dark)                                           # the owner's Kohler basin and tap: kohler.py
     turned("van_drain", [(60, 0), (60, 3.2), (57, 4), (0, 4)], vw(AX, 310, 0), steel, 96)
     print("hy vanity: marble top", K["TOP"], "burl top", BT, "step", K["TOP"] - BT, "front step", SL, flush=True)
 def bath_light():

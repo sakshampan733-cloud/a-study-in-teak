@@ -187,7 +187,7 @@ def rewood():
                     if o.data.users > 1: o.data = o.data.copy()
                     M_ = o.matrix_world.to_3x3(); uv_grain(o.data, "auto", zlib.crc32(o.name.encode()) % 9973); o["hy"] = 1
                 sl.material = DIVA if sl.material.name == "dark_diva_crown" else DIVA_DESK
-use("vetra.py"); print("blocks", replace_partition(sc), flush=True); study_wall(); books(); rewood(); use("chair.py"); chair(); use("curtain.py"); use("bedroom.py"); bed_wall(); bedding(); use("mirror.py"); mirror(); use("vanity.py"); vanity(); use("sidetable.py"); side_tables()
+use("vetra.py"); print("blocks", replace_partition(sc), flush=True); study_wall(); books(); rewood(); use("chair.py"); chair(); use("curtain.py"); use("bedroom.py"); bed_wall(); bedding(); use("mirror.py"); mirror(); use("kohler.py"); door_over(); use("vanity.py"); vanity(); vmirrors(); use("sidetable.py"); side_tables()
 if os.path.exists(HY + "light.py"): use("light.py")
 bath_light()
 out = sys.argv[sys.argv.index("--") + 1]; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out), compress=False); print("SAVED", out, len(sc.objects))
