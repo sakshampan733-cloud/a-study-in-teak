@@ -7,6 +7,18 @@ def energy(pre, f):
 energy("spot", .0); energy(("cove_", "corl", "dr_", "v_", "bath", "tunnel"), .07); energy("hy_wn", 0); energy("hy_mid", .12); energy("hy_shelf", .30); energy("hy_picture", .2)
 for o in sc.objects:
     if o.type == "LIGHT" and "_bulb" in o.name: o.data.energy *= .036
+# warm white, not mustard (owner, 15 Dec: "they're not even warm, they're just yellow"). Eyes settle to a 2700 K lamp and call it warm white;
+# a camera balanced for the window does not, and turns it yellow. So each lamp is given the colour the eye sees beside daylight. The lamps to
+# buy stay 2700 K and the coves and spots 3000 K.
+SEEN = {2700: 3950, 2800: 4100, 3000: 4300, 3200: 4500}
+for l in D.lights:
+    if l.use_nodes and l.node_tree:
+        for n in l.node_tree.nodes:
+            if n.type == "BLACKBODY": n.inputs[0].default_value = SEEN.get(round(n.inputs[0].default_value), n.inputs[0].default_value)
+for n_, c_ in {"bulb": (1, .86, .70), "cove_strip": (1, .86, .70), "frosted": (1, .90, .78), "lamp_shade": (1, .86, .70), "opal_glass": (1, .89, .76), "spot_disc": (1, .88, .74)}.items():
+    if mat(n_):
+        for n in mat(n_).node_tree.nodes:
+            if n.type == "BSDF_PRINCIPLED": n.inputs["Emission Color"].default_value = (*c_, 1)
 # the sky, its own sun cut out, and a sun of the right size put where three o'clock has it
 w = sc.world; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); N = nt.nodes.new; K = nt.links.new
 tc = N("ShaderNodeTexCoord"); mp = N("ShaderNodeMapping"); en = N("ShaderNodeTexEnvironment"); mn = N("ShaderNodeVectorMath"); bg = N("ShaderNodeBackground"); ou = N("ShaderNodeOutputWorld"); en.image = image(R + "tools/walk/tex/ph/sky_day_2k.hdr"); mp.inputs["Rotation"].default_value = (0, 0, math.radians(-169)); mn.operation = "MINIMUM"; mn.inputs[1].default_value = (9, 9, 9); bg.inputs["Strength"].default_value = 100
