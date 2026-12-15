@@ -1,7 +1,7 @@
 # The vanity (owner, 15 Dec): "You've made a box and you just put a marble slab on the front of the box, on the top of the box. So the height
 # difference is just the thickness of the marble. That's it." One box in burl, 5 ft × 2 ft, hung 6 in off the floor; an ordinary 18 mm slab lies on
 # its top and others hang on its front as the drawer fronts, 3 ft wide, over the tap. So the marble stands 18 mm above the burl and 18 mm in
-# front of it, nowhere more. Otherwise AST-DR-021 rev 7: full-size fronts 2 mm apart, no borders; the left end a cupboard (handle by the marble),
+# front of it, nowhere more. Otherwise AST-DR-021 rev 8: full-size fronts 2 mm apart, no borders; the left end one deep drawer (handle across),
 # the right end a pull-out; marble drawers push to open; body 2 ft tall, the bowl 4 in. The mirror over it is not touched.
 # x from the vanity's left end, d out from the wall, h up from the floor, mm.
 VA = dict(L=1524, D=610, CL=152, TOP=762, SL=18, B0=457, B1=1371, AX=914, MID=552, J=2.0, BC=254, R=203, H=102, tap=944)
@@ -69,7 +69,7 @@ def vanity():
     K = VA; L, DE, CL, SL, B0, B1, AX, MID, J = (K[k] for k in ("L", "D", "CL", "SL", "B0", "B1", "AX", "MID", "J")); BT = K["TOP"] - SL; j = J / 2; dark = mat("plinth_dark")
     o = vbox("van_core", (3, 0, CL + 4), (L - 3, DE - 21, BT - 4), dark, 0)                # what shows in the joints: shadow
     # the box: burl, one top level from end to end; the marble only lies on it
-    def wood(nm, a, b, off): o = vbox(nm, a, b, red, .0011); box_uv(o, off); return o                  # off: the heart of the sheet's mirrored figure falls on the middle of the door
+    def wood(nm, a, b, off): o = vbox(nm, a, b, red, .0011); box_uv(o, off); return o                  # off: the heart of the sheet's mirrored figure falls on the middle of the left drawer
     wood("van_top_l", (0, 0, BT - 18), (B0 - .5, DE - 19, BT), (.31, .12)); wood("van_side_l", (0, 0, CL), (18, DE - 19, BT - 18.6), (.1, .3)); wood("van_door", (.5, DE - 18, CL), (B0 - j, DE, BT), (-6.649, .10))
     wood("van_top_r", (B1 + .5, 0, BT - 18), (L, DE - 19, BT), (.62, .4)); wood("van_side_r", (L - 18, 0, CL), (L, DE - 19, BT - 18.6), (.22, .15)); wood("van_pull", (B1 + j, DE - 18, CL), (L - .5, DE, BT), (-5.43, .46))
     wood("van_under", (18, 0, CL), (L - 18, DE - 19, CL + 18), (0, 0))
@@ -81,7 +81,7 @@ def vanity():
     def handle(nm, x, h, l, upright):
         e = 14; y = DE + 30; A, B = ((x, y, h - l / 2 - e), (x, y, h + l / 2 + e)) if upright else ((x - l / 2 - e, y, h), (x + l / 2 + e, y, h)); rod(nm, [vw(*A), vw(*B)], .006, steel)
         for s_ in (-1, 1): q = (x, h + s_ * l / 2) if upright else (x + s_ * l / 2, h); rod(nm + "_post", [vw(q[0], DE - 1, q[1]), vw(q[0], y, q[1])], .0045, steel)
-    handle("van_handle_door", 412, 565, 160, True); handle("van_handle_pull", (B1 + L) / 2, 662, 96, False)
+    handle("van_handle_left", B0 / 2, 662, 160, False); handle("van_handle_pull", (B1 + L) / 2, 662, 96, False)
     # the bowl, turned to the drawing's line: 16 in across, 4 in high
     R, H, z = K["R"], K["H"], K["TOP"]; pr = [(0, 1.2), (58, 1.2), (61, 0)] + bez((61, 0), (112, 0), (R, 36), (R, H), 40) + [(R - 6 + 6 * math.cos(t), H + 4 * math.sin(t)) for t in np.linspace(0, math.pi, 12)[1:]] + bez((R - 12, H), (R - 12, 46), (105, 14), (58, 14), 40) + [(24, 13.2)]
     turned("van_bowl", [(r, z + h) for r, h in pr] + [(22.5, z + 12)], vw(AX, K["BC"], 0), china, 220)

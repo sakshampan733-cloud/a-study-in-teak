@@ -55,14 +55,14 @@ function innerOutline(open, AX, D = VANITY.D) {
 // Owner, 14 Dec (rev 7): no borders. The face frame, its stiles and rails are gone: every front is full size and covers the
 // whole cabinet behind it, edge to edge, with nothing but a 2 mm hairline joint between one front and the next. The fixed
 // marble strip is now only the edge of the top itself (1½ in), so its joint runs level with the top of the burl ends.
-// The left end is a cupboard with a hinged door (hinges on the left, its handle by the marble, on the edge that opens);
-// the right end is a pull-out (its handle across the middle, near the top).
+// The right end is a pull-out (its handle across the middle, near the top).
+// Owner, 15 Dec (rev 8): the left end is one big pull-out drawer, full height, not a cupboard with a door. Its handle is
+// the same bar, turned across, in the middle and level with the right one.
 const VANITY_C = {
   D: 635, over: 0, mitre: true, endBack: 25, full: true, joint: 2, front: 25,   // a marble front: 18 slab on 7 ply, its edges turned back 1 in
   top: 724, counter: 762,
   top2: [546, 724], big: [152, 546],
-  door: { x: 412, h: 560, len: 160 }, pullOutHandle: { h: 650, len: 96 },       // bar handles: centre of the bar, floor up
-  swing: 95,
+  leftHandle: { x: 228.5, h: 650, len: 160 }, pullOutHandle: { h: 650, len: 96 },   // bar handles, both across: centre of the bar, floor up
   bowl: { d: 406, h: 102, c: 254 },
   spout: { h: 944, reach: 229 },
   inner: { h0: 393, h1: 520, bot: 356, side: 516, back: 115, notch: 125, notchD: 355 },
@@ -90,7 +90,7 @@ function buildVanity(V) {
   const dash = (t) => `stroke-dasharray="${f(t * 6)} ${f(t * 4)}"`;
   const cen = (t) => `stroke-dasharray="${f(t * 16)} ${f(t * 4)} ${f(t * 3)} ${f(t * 4)}"`;
 
-  // ── the fronts: every door and drawer, numbered, so the schedule can carry their sizes ──
+  // ── the fronts: every one numbered, so the schedule can carry their sizes ──
   const FRONTS = [];
   const gap = K.full ? K.joint / 2 : 3, EB = K.endBack || 0, DE = D - EB;                      // the veneer ends stand EB behind the marble
   (V.doors || []).forEach(([a, b, kind]) => FRONTS.push({ kind, x0: a, x1: b, h0: K.clear, h1: K.top }));
@@ -99,7 +99,7 @@ function buildVanity(V) {
   FRONTS.push({ kind: "big", x0: bank[0], x1: bank[1], h0: K.big[0], h1: K.big[1] });
   FRONTS.forEach((F) => { F.w = F.x1 - F.x0 - 2 * gap; F.h = F.h1 - F.h0 - 2 * gap; });
 
-  // a bar handle, centred on (x, h): upright on the door, across on the pull-out
+  // a bar handle, centred on (x, h)
   const bar = (x, h, len, up, t) => { const a = up ? 6 : len / 2 + 14, b = up ? len / 2 + 14 : 6;
     return `<rect x="${f(x - a)}" y="${f(E(h) - b)}" width="${f(2 * a)}" height="${f(2 * b)}" rx="6" fill="#fff" stroke-width="${f(t * 1.5)}"/>`; };
   // the vessel bowl in profile, sitting on the counter
@@ -119,9 +119,9 @@ function buildVanity(V) {
     } else o += RE(0, K.clear, L, K.top, t * 1.3, VEN) + (MF ? RE(bank[0], K.clear, bank[1], K.top, t * (EB ? 2.4 : 1.3), MARBLE) : "");   // the carcass; the bank faced in marble, 6 in off the floor
     o += RE(V.marble[0], K.mitre ? K.top2[1] : K.top, V.marble[1], K.counter, t * (EB ? 2.4 : 1.3), MARBLE);   // the marble over the bank (mitred: the top and its strip read as one)
     FRONTS.forEach((F) => {                                                                // full size: one line where two fronts meet, no border
-      const burl = F.kind === "door" || F.kind === "pullout";
+      const burl = F.kind === "deep" || F.kind === "pullout";
       o += RE(F.x0, F.h0, F.x1, F.h1, t * 1.1, burl ? VEN : FF);
-      if (F.kind === "door") o += bar(K.door.x, K.door.h, K.door.len, true, t);
+      if (F.kind === "deep") o += bar(K.leftHandle.x, K.leftHandle.h, K.leftHandle.len, false, t);
       if (F.kind === "pullout") o += bar((F.x0 + F.x1) / 2, K.pullOutHandle.h, K.pullOutHandle.len, false, t);   // the marble drawers have no handles: push-to-open
     });
     if (MF && EB) o += RE(bank[0], K.clear, bank[1], K.counter, t * 2.4, "none");             // the marble's outline: it stands 1 in proud
@@ -139,12 +139,9 @@ function buildVanity(V) {
     o += RC(0, 0, L, DE, t * 1.2, VEN);
     o += RC(V.marble[0], 0, V.marble[1], D + K.over, t * (EB ? 2.4 : 1.3), MARBLE);
     if (EB) o += LN(V.marble[0], D - K.slab, V.marble[1], D - K.slab, t * 0.6, `stroke="${THIN}" ${dash(t)}`);   // the marble front's thickness, under the top
-    (V.doors || []).forEach(([a, b, kind]) => {                                            // the door's and the pull-out's fronts, their handles
+    (V.doors || []).forEach(([a, b, kind]) => {                                            // the two ends' fronts, their handles
       o += LN(a, DE - 18, b, DE - 18, t * 0.6, dash(t));
-      if (kind === "door") { const w = b - a, n = 20, P = (k) => { const u = (k / n) * Math.PI / 2; return [a + w * Math.cos(u), DE + w * Math.sin(u)]; };
-        if (V.swing) o += PT(`M ${Array.from({ length: n + 1 }, (_, k) => P(k).map(f).join(" ")).join(" L ")} L ${a} ${DE}`, t * 0.7, "none", dash(t));
-        o += RC(K.door.x - 6, DE + 24, K.door.x + 6, DE + 36, t, "#fff") + LN(K.door.x, DE, K.door.x, DE + 24, t); }
-      else { const c = (a + b) / 2, l = K.pullOutHandle.len / 2; o += RC(c - l - 14, DE + 24, c + l + 14, DE + 36, t, "#fff") + LN(c - l, DE, c - l, DE + 24, t) + LN(c + l, DE, c + l, DE + 24, t); }
+      { const c = (a + b) / 2, l = (kind === "deep" ? K.leftHandle : K.pullOutHandle).len / 2; o += RC(c - l - 14, DE + 24, c + l + 14, DE + 36, t, "#fff") + LN(c - l, DE, c - l, DE + 24, t) + LN(c + l, DE, c + l, DE + 24, t); }
     });
     const r = K.bowl.d / 2;
     o += `<circle cx="${AX}" cy="${K.bowl.c}" r="${r}" fill="#fff" stroke-width="${f(t * 1.2)}"/><circle cx="${AX}" cy="${K.bowl.c}" r="${r - 12}" stroke-width="${f(t * 0.5)}"/>`;
@@ -324,7 +321,7 @@ function buildVanity(V) {
   s += heading(RX, 90, "FRONTS", "FULL SIZE, NO BORDERS · ONLY A 1/16 IN HAIRLINE BETWEEN THEM", 108);
   s += text(RX, 102, "No.", { size: 1.4, fill: THIN }) + text(RX + 8, 102, "WHAT", { size: 1.4, fill: THIN }) + text(RX + 60, 102, "W × H", { size: 1.4, fill: THIN }) + text(RX + 108, 102, "FT-IN", { size: 1.4, fill: THIN, anchor: "end" });
   FRONTS.forEach((F, i) => {
-    const y = 106.5 + i * 4.1, what = F.kind === "door" ? "Cupboard door, upright handle" : F.kind === "pullout" ? "Pull-out, handle across" : (F.kind === "top" ? "Top drawer, push-open" : "Big drawer, U-box, push-open") + (MF ? " · marble" : "");
+    const y = 106.5 + i * 4.1, what = F.kind === "deep" ? "Deep pull-out drawer, handle across" : F.kind === "pullout" ? "Pull-out, handle across" : (F.kind === "top" ? "Top drawer, push-open" : "Big drawer, U-box, push-open") + (MF ? " · marble" : "");
     s += text(RX, y, String(i + 1), { size: 1.55, weight: 700 }) + text(RX + 8, y, what, { size: 1.55 });
     s += text(RX + 60, y, `${Math.round(F.w)} × ${Math.round(F.h)}`, { size: 1.55 });
     s += text(RX + 108, y, `${mmToFt(F.w)} × ${mmToFt(F.h)}`, { size: 1.45, fill: THIN, anchor: "end" });
@@ -363,27 +360,27 @@ function buildVanity(V) {
 }
 
 buildVanity({
-  key: "vanity-c", dwg: "AST-DR-021", name: "Vanity — scheme C (final)", date: "14.12.2026", rev: "7 — full-size fronts; door left, pull-out right",
+  key: "vanity-c", dwg: "AST-DR-021", name: "Vanity — scheme C (final)", date: "15.12.2026", rev: "8 — the left end is one deep pull-out drawer",
   title: "VANITY — SCHEME C", sub: "Floating · 2 ft tall, 2 ft 4 in with the sink · marble 1 in proud",
   headline: "FLOATING, 6 IN OFF THE FLOOR · 2 FT TALL, 2 FT 4 IN WITH THE SINK · THE MARBLE BANK STANDS 1 IN PROUD OF THE BURL ENDS",
   bank: [457, 1371], marble: [457, 1371], support: null, marbleFront: true, ledges: "two", pullouts: true, dims: VANITY_C,
-  doors: [[0, 457, "door"], [1371, 1524, "pullout"]],
+  doors: [[0, 457, "deep"], [1371, 1524, "pullout"]],
   stations: [0, 457, 1371, 1524], spans: [457, "914 MARBLE", 153],
   materials: [
     ["Top", "Beige-gold marble, the bathroom stone. 18 slab"], ["", "on a 20 BWP sub-top, mitred at the front edge into"],
     ["", "a fixed 18 marble strip: one corner."],
     ["Bank", "The same beige marble on every drawer front, full"], ["", "size, 18 on 7 ply, the edges turned back 1 in and"],
     ["", "mitred, so a front reads as solid 1 in stone."],
-    ["Ends", "9292 burl veneer, polished dark and red, gloss,"], ["", "edges sealed. Left a door, right a pull-out."],
+    ["Ends", "9292 burl veneer, polished dark and red, gloss,"], ["", "edges sealed. Left a deep drawer, right a pull-out."],
     ["Hanging", `18 ply cleat ${VANITY_C.top - 100}–${VANITY_C.top - 40} and concealed steel brackets`], ["", "into the wall: the stone is heavy. Nothing on the floor."],
     ["Ledges", "The two veneer tops: solid nosing, sealed."],
-    ["Runners", "Drawers: undermount, push-to-open. Pull-outs:"], ["", "heavy full-extension. Door: 3 soft-close hinges."],
-    ["Handles", "Chrome bars: upright on the door, across the pull-out."]],
+    ["Runners", "Marble drawers: undermount, push-to-open. The two"], ["", "burl ends: heavy full-extension, soft-close."],
+    ["Handles", "Chrome bars, across, level, on the two burl ends."]],
   notes: [
-    "Rev 7 (owner, 14 Dec): no borders. Every front is full",
-    "size, edge to edge; one 1/16 in hairline between fronts.",
-    "The left end is a cupboard: hinges on the left, handle",
-    "by the marble. The right end pulls out, handle across.",
+    "Rev 8 (owner, 15 Dec): the left end is one big pull-out",
+    "drawer, full height; no door. Both ends: handle across.",
+    "Every front is full size, edge to edge, no borders; one",
+    "1/16 in hairline between fronts.",
     "Floats 6 in off the floor; 2 ft tall, 2 ft 4 in with the",
     "sink. The marble stands 1 in proud — see sheet 2.",
     "OPEN — marble front thickness and its bond to the drawer",
@@ -413,7 +410,7 @@ buildVanity({
   const ln = (x0, z0, x1, z1, d, w = 0) => ({ n: [0, -1, 0], w, pts: [[x0, -d, z0], [x1, -d, z1]] });
   const dec = [ln(b0, K.top, b1, K.top, D), ln(b0, K.top2[0], b1, K.top2[0], D), ln(AX, K.top2[0], AX, K.top, D)];    // the joints: one line each
   const hand = (x0, z0, x1, z1) => dec.push({ n: [0, -1, 0], closed: true, w: 1, pts: [[x0, -DE, z0], [x1, -DE, z0], [x1, -DE, z1], [x0, -DE, z1]] });
-  hand(K.door.x - 7, K.door.h - 94, K.door.x + 7, K.door.h + 94); hand((b1 + L) / 2 - 62, K.pullOutHandle.h - 7, (b1 + L) / 2 + 62, K.pullOutHandle.h + 7);
+  hand(K.leftHandle.x - 94, K.leftHandle.h - 7, K.leftHandle.x + 94, K.leftHandle.h + 7); hand((b1 + L) / 2 - 62, K.pullOutHandle.h - 7, (b1 + L) / 2 + 62, K.pullOutHandle.h + 7);
   s += heading(18, 17, "FROM ABOVE, IN 3D", "ISOMETRIC · THE MARBLE STANDS IN FRONT OF THE BURL AND ABOVE IT", 262);
   const sc = 8.2, m = window.ISO.render({ faces: window.ISO.build(S, dec), beads: [], lines: [] }, { scale: sc, eps: 0.35, lineScale: 1 });
   const ox = 24 - m.bbox[0] + 24, oy = 34 - m.bbox[1], at = ([x, d, z]) => { const q = window.ISO.proj([x, -d, z]); return [ox + q[0] / sc, oy + q[1] / sc]; };
@@ -435,7 +432,7 @@ buildVanity({
   say([b1, D - 8, 420], -14, 62, "MARBLE STANDS 1 IN PROUD", "OF THE BURL ENDS, BOTH SIDES");
   say([b1, 330, 745], 40, -36, "AND 1½ IN ABOVE IT", "THE SLAB AND ITS STRIP");
   say([L, 200, K.clear - 70], 4, 26, "6 IN CLEAR", "THE FLOOR IS DASHED");
-  say([200, DE, 300], -8, 46, "CUPBOARD", "HINGES LEFT, HANDLE BY THE MARBLE");
+  say([200, DE, 300], -8, 46, "DEEP DRAWER", "PULLS STRAIGHT OUT");
   say([(b1 + L) / 2, DE, 250], 24, 40, "PULL-OUT", "HANDLE ACROSS");
   say([700, D, 300], -10, 52, "MARBLE BANK", "FACE AND DRAWER FRONTS");
 
@@ -449,7 +446,7 @@ buildVanity({
     o = RC(0, DE - 18, j - 2, DE, VEN) + RC(j - 20, D - 95, j - 2, DE - 21, VEN, 1);                   // the burl front, the end's own side
     o += RC(j, D - 95, j + 18, D - T, VEN, 1);                                                       // the bank's ply side
     o += `<path d="M ${j} ${D - T - 27} L ${j} ${D} L ${j + 80} ${D} L ${j + 80} ${D - T} L ${j + T} ${D - T} L ${j + T} ${D - T - 0.01} Z" fill="${MARBLE}" stroke-width="${f(t * 2)}"/>`;
-    o = RC(0, DE - 18, j - 2, DE, VEN) + RC(j - 20, D - 95, j - 2, DE - 21, VEN, 1) + RC(j, D - 95, j + 18, D - K.front - 2, VEN, 1);   // the burl door, its side; the bank's side
+    o = RC(0, DE - 18, j - 2, DE, VEN) + RC(j - 20, D - 95, j - 2, DE - 21, VEN, 1) + RC(j, D - 95, j + 18, D - K.front - 2, VEN, 1);   // the burl front, its side; the bank's side
     o += RC(j + T, D - K.front, j + 92, D - T, VEN, 0.8);                                             // the drawer front's backing
     o += `<path d="M ${j} ${D} L ${j} ${D - K.front} L ${j + T} ${D - K.front} L ${j + T} ${D - T} Z" fill="${MARBLE}" stroke-width="${f(t * 1.8)}"/>`;   // its edge turned back, mitred
     o += `<path d="M ${j} ${D} L ${j + T} ${D - T} L ${j + 92} ${D - T} L ${j + 92} ${D} Z" fill="${MARBLE}" stroke-width="${f(t * 1.8)}"/>`;         // the drawer front, to the very edge
@@ -458,7 +455,7 @@ buildVanity({
     s += chainV([v.Y(DE), v.Y(D)], v.X(0) - 3, [K.endBack], { from: v.X(0) - 0.5, size: 1.7 });
     s += `<line x1="${f(v.X(0))}" y1="${f(v.Y(D))}" x2="${f(v.X(j))}" y2="${f(v.Y(D))}" stroke="${THIN}" stroke-width="0.12" stroke-dasharray="1 0.8"/>`;
     s += chainH([v.X(j), v.X(j + T)], v.Y(D) + 5, [T], { from: v.Y(D) + 0.5, size: 1.5 });
-    s += note(v.X(30), v.Y(DE - 9), v.X(22), v.Y(D) + 12, "BURL DOOR, FULL SIZE", "2 FT FROM THE WALL", "start");
+    s += note(v.X(30), v.Y(DE - 9), v.X(22), v.Y(D) + 12, "BURL FRONT, FULL SIZE", "2 FT FROM THE WALL", "start");
     s += note(v.X(j + 60), v.Y(D - 9), v.X(j + 40), v.Y(D) + 12, "MARBLE DRAWER, FULL SIZE", "2 FT 1 IN FROM THE WALL", "start");
     s += note(v.X(j + T / 2), v.Y(D - 22), v.X(j + 48), v.Y(D - 70), "ITS EDGE TURNED BACK 1 IN, MITRED", "SO IT READS AS SOLID STONE", "start");
   }
@@ -475,9 +472,9 @@ buildVanity({
     s += v.g(o, 0.3);
     s += chainV([v.Y(E(K.top)), v.Y(E(K.counter))], v.X(D) + 5, [K.counter - K.top], { from: v.X(D) + 0.5, size: 1.6 });
     s += chainH([v.X(DE), v.X(D)], v.Y(E(h0)) + 5, [K.endBack], { from: v.Y(E(h0)) + 0.5, size: 1.6 });
-    s += note(v.X(D - 60), v.Y(E(K.top - 9)), v.X(D - 100), v.Y(E(K.top - 105)), "BURL TOP, 18 PLY", "THE DOOR COVERS ITS EDGE", "end");
+    s += note(v.X(D - 60), v.Y(E(K.top - 9)), v.X(D - 100), v.Y(E(K.top - 105)), "BURL TOP, 18 PLY", "THE FRONT COVERS ITS EDGE", "end");
     s += note(v.X(D - 6), v.Y(E(K.top - 90)), v.X(D) + 14, v.Y(E(K.top - 95)), "MARBLE, 1 IN PROUD", "1½ IN ABOVE IT", "start");
   }
-  s += titleBlock({ title: "VANITY — THE STEP", sub: "The marble 1 in proud of the burl ends", date: "14.12.2026", rev: "7 — full-size fronts; door left, pull-out right", dwg: "AST-DR-021 · 2", scale: "AS NOTED @ A3" });
+  s += titleBlock({ title: "VANITY — THE STEP", sub: "The marble 1 in proud of the burl ends", date: "15.12.2026", rev: "8 — the left end is one deep pull-out drawer", dwg: "AST-DR-021 · 2", scale: "AS NOTED @ A3" });
   window.DRAWINGS["vanity-c-details"] = { title: "Vanity — the step · AST-DR-021 sheet 2", svg: sheet(s) };
 })();

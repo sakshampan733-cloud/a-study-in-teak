@@ -56,7 +56,7 @@ function page(o, body) {
   s += T(27, 16.6, esc(o.title), { size: 9.6, weight: 700, cond: true, ls: 0.2 }) + T(27, 22.6, esc(o.sub), { size: 4.8, fill: C.soft });
   s += body;
   s += line(10, h - 12, w - 10, h - 12, `stroke="${COL.ink}" stroke-width="0.5"`) + T(10, h - 6.2, `<tspan font-weight="700">${esc(o.set)}</tspan> · ${o.scale ? esc(o.scale) + " · " : ""}print at 100%`, { size: 4.2 });
-  s += T(w - 10, h - 6.2, `${esc(o.dwg)} · ${DATE} · page ${o.n} of ${o.of}`, { size: 4.2, anchor: "end" });
+  s += T(w - 10, h - 6.2, `${esc(o.dwg)} · ${o.date || DATE} · page ${o.n} of ${o.of}`, { size: 4.2, anchor: "end" });
   return { svg: s + "</svg>", w, h };
 }
 // real mm drawn at 1:s with its origin at (ox, oy), its lines in paper mm
@@ -64,18 +64,18 @@ const art = (ox, oy, s, inner, lw = 0.45, clip) => { const id = "c" + (art.n = (
   return (clip ? `<clipPath id="${id}"><rect x="${f(clip[0])}" y="${f(clip[1])}" width="${f(clip[2])}" height="${f(clip[3])}"/></clipPath><g clip-path="url(#${id})">` : "") +
     `<g transform="translate(${f(ox)} ${f(oy)}) scale(${1 / s})" stroke="${COL.ink}" stroke-width="${lw * s}" fill="none" stroke-linejoin="round" stroke-linecap="round">${inner}</g>` + (clip ? "</g>" : ""); };
 const RC = (x0, y0, x1, y1, fill, sw, x = "") => `<rect x="${f(Math.min(x0, x1))}" y="${f(Math.min(y0, y1))}" width="${f(Math.abs(x1 - x0))}" height="${f(Math.abs(y1 - y0))}" fill="${fill}"${sw ? ` stroke-width="${f(sw)}"` : ""} ${x}/>`;
-// a picture from the Fusion model (tools/node/study-pics.js), filling its box
-const pic = (name, x, y, w, h, o = {}) => { const p = path.join(ROOT, "build/fusion/pics/out", name + ".jpg");
+// a picture filling its box: from the Fusion model (tools/node/study-pics.js), or the vanity's (tools/walk/vanity_picture.py)
+const pic = (name, x, y, w, h, o = {}) => { const p = [`build/fusion/pics/out/${name}.jpg`, `build/vanity/${name}`].map((q) => path.join(ROOT, q)).find((q) => fs.existsSync(q));
   return `<image x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" preserveAspectRatio="${o.fit || "xMidYMid slice"}" ${o.x || ""} href="data:image/jpeg;base64,${fs.readFileSync(p).toString("base64")}"/>` + (o.bare ? "" : rect(x, y, w, h, `fill="none" stroke="${COL.ink}" stroke-width="0.6"`)); };
 const FTIN = (s) => `1 ${s} on paper = 1 ft`;
 
 // ═════════════════════════════════════ THE VANITY ═════════════════════════════════════
 function vanity() {
-  const set = "BATHROOM VANITY", dwg = "AST-DR-021", of = 6, L = V.L, D = V.D, DE = D - V.endBack, [b0, b1] = V.bank, AX = V.AX, P = [];
+  const set = "BATHROOM VANITY", dwg = "AST-DR-021", date = "15 Dec 2026", of = 6, L = V.L, D = V.D, DE = D - V.endBack, [b0, b1] = V.bank, AX = V.AX, P = [];
   const E = (h) => -h, OUT = [];
   const bowl = (xc, sw) => { const r = V.bowl.d / 2, b = V.counter, h = V.bowl.h; return `<path d="M ${xc - r} ${E(b + h)} L ${xc + r} ${E(b + h)} C ${xc + r} ${E(b + h * 0.35)} ${xc + r * 0.55} ${E(b)} ${xc + r * 0.3} ${E(b)} L ${xc - r * 0.3} ${E(b)} C ${xc - r * 0.55} ${E(b)} ${xc - r} ${E(b + h * 0.35)} ${xc - r} ${E(b + h)} Z" fill="#fff"/>`; };
   const spoutF = () => RC(AX - 30, E(V.spout.h - 15), AX + 30, E(V.spout.h + 45), COL.chrome) + RC(AX - 11, E(V.spout.h - 40), AX + 11, E(V.spout.h - 15), COL.chrome);
-  const hand = (s) => { const d = V.door, p = V.pullOutHandle, c = (b1 + L) / 2; return RC(d.x - 6, E(d.h - d.len / 2 - 14), d.x + 6, E(d.h + d.len / 2 + 14), COL.chrome, 0.45 * s, 'rx="6"') + RC(c - p.len / 2 - 14, E(p.h - 6), c + p.len / 2 + 14, E(p.h + 6), COL.chrome, 0.45 * s, 'rx="6"'); };
+  const hand = (s) => { const d = V.leftHandle, p = V.pullOutHandle, c = (b1 + L) / 2; return RC(d.x - d.len / 2 - 14, E(d.h - 6), d.x + d.len / 2 + 14, E(d.h + 6), COL.chrome, 0.45 * s, 'rx="6"') + RC(c - p.len / 2 - 14, E(p.h - 6), c + p.len / 2 + 14, E(p.h + 6), COL.chrome, 0.45 * s, 'rx="6"'); };
   const fronts = (s) => RC(0, E(V.clear), b0, E(V.top), COL.burl) + RC(b1, E(V.clear), L, E(V.top), COL.burl) +
     RC(b0, E(V.clear), b1, E(V.counter), COL.marble, 0.9 * s) + `<path d="M ${b0} ${E(V.top)} L ${b1} ${E(V.top)} M ${b0} ${E(V.big[1])} L ${b1} ${E(V.big[1])} M ${AX} ${E(V.big[1])} L ${AX} ${E(V.top)}" stroke-width="${0.45 * s}"/>` + hand(s);
 
@@ -88,33 +88,34 @@ function vanity() {
     o += chainV(X(L) + 7, Y, [0, V.clear, V.big[1], V.top, V.counter], { side: "r", from: X(L) + 1, words: ["", "big drawer", "", "marble top"], sizes: [BIG, BIG, BIG, MID], at: [null, null, null, Y(V.counter) - 5] });
     o += dH(X(0), X(b0), oy + 13, b0, { from: oy + 1 }) + dH(X(b0), X(b1), oy + 13, b1 - b0, { from: oy + 1 }) + dH(X(b1), X(L), oy + 13, L - b1, { from: oy + 1 });
     o += dH(X(0), X(L), oy + 27, L, { from: oy + 14, word: "in all" });
-    P.push(page({ n: 1, of, set, dwg, land: 1, title: "THE FRONT", sub: "2 ft tall, 2 ft 4 in with the sink, hung 6 in off the floor", scale: "1:8" }, o));
+    P.push(page({ n: 1, of, set, dwg, date, land: 1, title: "THE FRONT", sub: "2 ft tall, 2 ft 4 in with the sink, hung 6 in off the floor", scale: "1:8" }, o));
   }
   { // 2 — the fronts, each with its own size and how it opens
     const s = 7.5, ox = 20, oy = 146, X = (x) => ox + x / s, Y = (h) => oy - (h - V.clear) / s;
     let o = art(ox, oy + V.clear / s, s, fronts(s));
     const size = (cx, cy, name, how, w, h) => say(cx, cy - 8, name, { anchor: "middle", size: 6, halo: 0 }) + say(cx, cy - 2, how, { anchor: "middle", size: 4.6, weight: 600, fill: C.soft, halo: 0 }) +
       T(cx, cy + 6.5, dimT(w, MID), { size: MID, anchor: "middle", fill: C.dim }) + (h ? T(cx, cy + 15, `<tspan font-size="4.6" font-weight="600">by </tspan>` + dimT(h, MID), { size: MID, anchor: "middle", fill: C.dim }) : "");
-    o += size(X(190), Y(440), "CUPBOARD", "opens like a door", b0, V.top - V.clear);
+    o += size(X(b0 / 2), Y(440), "BIG DRAWER", "pulls straight out", b0, V.top - V.clear);
     o += size(X(AX), Y(350), "BIG DRAWER", "push to open", b1 - b0, V.big[1] - V.big[0]);
     [[b0 + AX, 2], [b1 + AX, 2]].forEach(([q, n]) => { const cx = X(q / n), cy = Y(635); o += say(cx, cy - 3, "DRAWER · push to open", { anchor: "middle", size: 4.6, halo: 0 }) + T(cx, cy + 6, dimT(b0, 6.2) + `<tspan font-size="4.6" font-weight="600" dx="1.6">by </tspan>` + dimT(V.top - V.big[1], 6.2).replace("<tspan ", `<tspan dx="1.6" `), { size: 6.2, anchor: "middle", fill: C.dim }); });
     o += call(X((b1 + L) / 2), Y(400), X(L) + 7, Y(440), "PULL-OUT", "pulls straight out") + T(X(L) + 7, Y(440) + 15.5, dimT(L - b1, MID), { size: MID, fill: C.dim }) + T(X(L) + 7, Y(440) + 24, `<tspan font-size="4.6" font-weight="600">by </tspan>` + dimT(V.top - V.clear, MID), { size: MID, fill: C.dim });
-    o += call(X(V.door.x), Y(480), X(300), oy + 14, "HANDLE UPRIGHT", "at the edge that opens; hinges on the far left", { anchor: "middle" });
+    o += call(X(V.leftHandle.x), Y(V.leftHandle.h), X(V.leftHandle.x), Y(V.top) - 17, "HANDLE ACROSS", "in the middle, near the top", { anchor: "middle" });
+    o += call(X(b0 / 2), Y(V.clear + 30), X(b0 / 2 + 40), oy + 14, "ONE DEEP DRAWER", "full height: no door, no shelf", { anchor: "middle" });
     o += call(X((b1 + L) / 2), Y(V.pullOutHandle.h) , X(L) - 4, Y(V.top) - 17, "HANDLE ACROSS", "in the middle, near the top", { anchor: "middle" });
     o += call(X(AX + 200), Y(V.big[0] + 30), X(AX + 330), oy + 14, "FULL-SIZE FRONTS, NO BORDERS", "only a hairline, 1/16 in, between one and the next", { anchor: "middle" });
-    P.push(page({ n: 2, of, set, dwg, land: 1, title: "THE FRONTS", sub: "What each one is, its size, and how it opens", scale: "1:7½" }, o));
+    P.push(page({ n: 2, of, set, dwg, date, land: 1, title: "THE FRONTS", sub: "What each one is, its size, and how it opens", scale: "1:7½" }, o));
   }
   { // 3 — the pictures
     let o = pic("vanity_closed.jpg", 10, 30, 190, 119) + pic("vanity_open.jpg", 10, 160, 190, 119);
     o += say(15, 143, "CLOSED", { size: 7 }) + say(15, 273, "OPEN", { size: 7 });
-    P.push(page({ n: 3, of, set, dwg, title: "WHAT IT LOOKS LIKE", sub: "Left opens like a door · right pulls out · marble: push to open" }, o));
+    P.push(page({ n: 3, of, set, dwg, date, title: "WHAT IT LOOKS LIKE", sub: "Both burl ends pull straight out · marble: push to open" }, o));
   }
   { // 4 — from above
     const s = 8, ox = 52, oy = 60, X = (x) => ox + x / s, Y = (d) => oy + d / s;
     let g = RC(-110, -56, L + 110, 0, "url(#hatB)", 0, 'stroke="none"') + `<path d="M -110 0 L ${L + 110} 0" stroke-width="${0.8 * s}"/>`;
     g += RC(0, 0, b0, DE, COL.burl) + RC(b1, 0, L, DE, COL.burl) + RC(b0, 0, b1, D, COL.marble, 0.9 * s);
-    const d = V.door, p = V.pullOutHandle, c = (b1 + L) / 2;
-    g += RC(d.x - 6, DE + 24, d.x + 6, DE + 36, COL.chrome) + `<path d="M ${d.x} ${DE} L ${d.x} ${DE + 24} M ${c - p.len / 2} ${DE} L ${c - p.len / 2} ${DE + 24} M ${c + p.len / 2} ${DE} L ${c + p.len / 2} ${DE + 24}"/>` + RC(c - p.len / 2 - 14, DE + 24, c + p.len / 2 + 14, DE + 36, COL.chrome);
+    const d = V.leftHandle, p = V.pullOutHandle, c = (b1 + L) / 2;
+    g += RC(d.x - d.len / 2 - 14, DE + 24, d.x + d.len / 2 + 14, DE + 36, COL.chrome) + `<path d="M ${d.x - d.len / 2} ${DE} L ${d.x - d.len / 2} ${DE + 24} M ${d.x + d.len / 2} ${DE} L ${d.x + d.len / 2} ${DE + 24} M ${c - p.len / 2} ${DE} L ${c - p.len / 2} ${DE + 24} M ${c + p.len / 2} ${DE} L ${c + p.len / 2} ${DE + 24}"/>` + RC(c - p.len / 2 - 14, DE + 24, c + p.len / 2 + 14, DE + 36, COL.chrome);
     g += `<circle cx="${AX}" cy="${V.bowl.c}" r="${V.bowl.d / 2}" fill="#fff"/><circle cx="${AX}" cy="${V.bowl.c}" r="${V.bowl.d / 2 - 12}"/><circle cx="${AX}" cy="${V.bowl.c}" r="22"/>` + RC(AX - 11, 0, AX + 11, V.spout.reach, COL.chrome);
     let o = defs() + art(ox, oy, s, g);
     o += say(X(150), oy - 1.6, "WALL", { anchor: "middle", size: 5 });
@@ -124,7 +125,7 @@ function vanity() {
     o += dH(X(0), X(AX), oy - 13, AX, { from: oy - 1, word: "to the middle of the tap" }) + dH(X(AX), X(L), oy - 13, L - AX, { from: oy - 1 });
     o += dH(X(0), X(b0), y1, b0, { from: Y(DE) + 6 }) + dH(X(b0), X(b1), y1, b1 - b0, { from: Y(D) + 1, word: "marble" }) + dH(X(b1), X(L), y1, L - b1, { from: Y(DE) + 6 });
     o += call(X(b0), Y(DE + 13), X(b0) + 8, y1 + 16, "THE MARBLE STANDS 1 IN IN FRONT", "of the burl, on both sides");
-    P.push(page({ n: 4, of, set, dwg, land: 1, title: "FROM ABOVE", sub: "Looking straight down · 5 ft wide, the sink under the tap", scale: "1:8" }, o));
+    P.push(page({ n: 4, of, set, dwg, date, land: 1, title: "FROM ABOVE", sub: "Looking straight down · 5 ft wide, the sink under the tap", scale: "1:8" }, o));
   }
   { // 5 — cut through the middle, from the side
     const s = 7, ox = 62, oy = 176, X = (d) => ox + d / s, Y = (h) => oy - h / s, I = V.inner, T1 = V.slab;
@@ -147,7 +148,7 @@ function vanity() {
       [9, V.top - 70, "HUNG ON THE WALL", "plywood rail and steel brackets", 136]].forEach(([d, h, a, b, y], i) => { if (i < 6) o += call(X(d), Y(h), Lx, y, a, b, { end: "left" }); });
     o += say(Lx, 138, "IT HANGS ON THE WALL", {}) + say(Lx, 143.8, "plywood rail and steel brackets behind", { size: 4.6, weight: 500, fill: C.soft });
     o += dH(X(0), X(D), oy + 15, D, { from: oy + 2 });
-    P.push(page({ n: 5, of, set, dwg, land: 1, title: "FROM THE SIDE", sub: "Cut through the middle, so you see the inside", scale: "1:7" }, o));
+    P.push(page({ n: 5, of, set, dwg, date, land: 1, title: "FROM THE SIDE", sub: "Cut through the middle, so you see the inside", scale: "1:7" }, o));
   }
   { // 6 — the step between marble and burl, half size
     const s = 2, j = 130; let o = defs();
@@ -156,14 +157,14 @@ function vanity() {
       g += `<path d="M ${j} ${D} L ${j} ${D - V.front} L ${j + 18} ${D - V.front} L ${j + 18} ${D - 18} Z M ${j} ${D} L ${j + 18} ${D - 18} L ${j + 130} ${D - 18} L ${j + 130} ${D} Z" fill="${COL.marble}" stroke-width="${0.7 * s}"/>`;
       o += art(ox, oy, s, g) + line(X(0), Y(D), X(j), Y(D), `stroke="${C.mute}" stroke-width="0.4" stroke-dasharray="2 1.6"`);
       o += dV(X(0) + 8, Y(DE), Y(D), V.endBack, { side: "r", size: BIG, at: Y(D) + 10 });
-      o += say(X(2), 40, "FROM ABOVE", { size: 6 }) + call(X(45), Y(DE - 9), X(0), Y(DE) - 27, "BURL DOOR") + call(X(j + 90), Y(D - 9), X(j + 18), Y(D) + 16, "MARBLE DRAWER", "its edge folded back,") + say(X(j + 18), Y(D) + 27.6, "so it looks solid", { size: 4.6, weight: 500, fill: C.soft }); }
+      o += say(X(2), 40, "FROM ABOVE", { size: 6 }) + call(X(45), Y(DE - 9), X(0), Y(DE) - 27, "BURL DRAWER") + call(X(j + 90), Y(D - 9), X(j + 18), Y(D) + 16, "MARBLE DRAWER", "its edge folded back,") + say(X(j + 18), Y(D) + 27.6, "so it looks solid", { size: 4.6, weight: 500, fill: C.soft }); }
     { const ox = 180 - (D - 150) / s, oy = 46 + (V.counter) / s, X = (d) => ox + d / s, Y = (h) => oy - h / s, h0 = V.counter - 230;
       const r = (d0, h00, d1, h1, fill, sw) => RC(d0, E(h00), d1, E(h1), fill, sw);
       let g = r(D - 150, h0, D, V.counter, COL.marble, 0.7 * s) + r(D - 150, V.top - 18, DE - 18, V.top, COL.burl) + r(DE - 18, h0, DE, V.top, COL.burl);
       o += art(ox, oy, s, g);
       o += dV(X(D) + 6, Y(V.top), Y(V.counter), V.counter - V.top, { side: "r", from: X(DE) + 1 }) + dH(X(DE), X(D), Y(h0) + 13, V.endBack, { from: Y(h0) + 1, beside: "r" });
       o += say(X(D - 150), 40, "FROM THE SIDE", { size: 6 }) + call(X(D - 100), Y(V.top - 9), X(D - 146), Y(V.top) + 24, "BURL TOP", "lower than the marble") + say(X(D - 146), Y(V.counter) + 10, "MARBLE BEHIND", { size: 5.4, halo: 0 }); }
-    P.push(page({ n: 6, of, set, dwg, land: 1, title: "WHERE MARBLE MEETS BURL", sub: "The marble stands 1 in forward and 1½ in higher", scale: "half real size" }, o));
+    P.push(page({ n: 6, of, set, dwg, date, land: 1, title: "WHERE MARBLE MEETS BURL", sub: "The marble stands 1 in forward and 1½ in higher", scale: "half real size" }, o));
   }
   return P;
 }

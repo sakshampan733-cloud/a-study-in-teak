@@ -1,4 +1,4 @@
-# The bathroom vanity, scheme C rev 7 (AST-DR-021), as solids: every number is the drawing's. Left end = cupboard, right end =
+# The bathroom vanity, scheme C rev 8 (AST-DR-021), as solids: every number is the drawing's. Left end = one deep drawer, right end =
 # pull-out, marble bank between them standing 1 in proud and 1½ in taller. Fronts are full size, 2 mm apart, no borders.
 L, DD, DE, CL, TOP, CT = 1524, 635, 610, 152, 724, 762          # length, depth at the marble, at the burl ends, floor gap, box top, marble top
 B0, B1, AX, MID, SL, SUB, FR, J = 457, 1371, 914, 546, 18, 20, 25, 1     # the bank, the tap, where the two drawer rows meet, marble, ply under it, front, half a joint
@@ -10,18 +10,20 @@ look(des, "ply", ["Birch", "Pine", "Maple"])
 look(des, "steel", ["Stainless Steel - Brushed Linear Short", "Stainless Steel - Satin", "Stainless Steel"])
 look(des, "ceramic", ["Porcelain - Glossy", "Porcelain", "Ceramic", "Paint - Enamel Glossy (White)"])
 
-# ── left: the cupboard, 1 ft 6 wide. The door covers the whole front; hinges on the left, the handle by the marble ──
-c = comp(des, "Left cupboard")
+# ── left: one deep pull-out drawer, 1 ft 6 wide, full height; its front covers the whole end ──
+c = comp(des, "Left end")
 box(c, "side, outer", 0, 0, CL, PLY, DE - PLY, TOP - PLY, "burl"); box(c, "side, by the marble", B0 - PLY - 2, 0, CL, B0 - 2, DE - PLY, TOP - PLY, "ply")
 box(c, "top", 0, 0, TOP - PLY, B0 - 2, DE - PLY, TOP, "burl"); box(c, "bottom", PLY, 0, CL, B0 - PLY - 2, DE - PLY, CL + PLY, "ply")
-box(c, "back", PLY, 0, CL + PLY, B0 - PLY - 2, 12, TOP - PLY, "ply"); box(c, "shelf", PLY, 12, 430, B0 - PLY - 2, DE - PLY - 20, 448, "ply")
-box(c, "DOOR", J, DE - PLY, CL, B0 - 1 - J, DE, TOP, "burl")
+box(c, "back", PLY, 0, CL + PLY, B0 - PLY - 2, 12, TOP - PLY, "ply")
 def handle(c, name, x, h, l, up):
     ends = [(x, h - l / 2), (x, h + l / 2)] if up else [(x - l / 2, h), (x + l / 2, h)]; e = 14
     far = [(x, h - l / 2 - e), (x, h + l / 2 + e)] if up else [(x - l / 2 - e, h), (x + l / 2 + e, h)]
     b = tcyl((far[0][0], DE + 30, far[0][1]), (far[1][0], DE + 30, far[1][1]), 6)
     union(b, *[tcyl((a, DE, q), (a, DE + 30, q), 5) for a, q in ends]); put(c, name, b, "steel")
-handle(c, "door handle", 412, 560, 160, True)
+c = comp(des, "Left drawer, the moving part")
+box(c, "LEFT DRAWER FRONT", J, DE - PLY, CL, B0 - 1 - J, DE, TOP, "burl")
+put(c, "box", cut(tbox(PLY + 13, 50, CL + 30, B0 - PLY - 15, DE - PLY, 610), tbox(PLY + 28, 65, CL + 42, B0 - PLY - 30, DE - PLY - 15, 700)), "ply")
+handle(c, "left handle", B0 / 2, 650, 160, False)
 
 # ── right: the pull-out, 6 in wide: the front is fixed to its own tall narrow box ──
 c = comp(des, "Right pull-out"); x0, x1 = B1 + 2, L
@@ -76,19 +78,14 @@ o = ROOT + "/build/fusion/"
 shot(o + "vanity-1.png", (2350, 2600, 1500), (800, 300, 480), fit=False, ext=1900)
 shot(o + "vanity-front.png", (L / 2, 4000, 560), (L / 2, 0, 560), persp=False, ext=1500)
 shot(o + "vanity-top.png", (L / 2, 320, 4000), (L / 2, 320, 0), up=(0, -1, 0), persp=False, ext=1300)
-# out it comes: the door open, the pull-out and two drawers pulled, for one picture; then all shut again
+# out it comes: both ends and two drawers pulled, for one picture; then all shut again
 def occ(n): return next(x for x in des.rootComponent.allOccurrences if x.component.name.startswith(n))
 moved = []
 def shift(o_, d):
     t = ac.Matrix3D.create(); q = D(0, d, 0); q.scaleBy(0.1); t.translation = q; o_.transform2 = t; moved.append(o_)
 try:
-    shift(occ("Right pull-out, the"), 330); shift(occ("Top drawer, right"), 220); shift(occ("Big drawer"), 330); shift(occ("Drawer inside"), 260)
-    b = [x for x in occ("Left cupboard").component.bRepBodies if x.name in ("DOOR", "door handle")]
-    oc = ac.ObjectCollection.create(); [oc.add(x) for x in b]
-    def turn(a):
-        m_ = ac.Matrix3D.create(); m_.setToRotation(math.radians(a), D(0, 0, 1), W(0, DE, 0)); k = occ("Left cupboard").component.features.moveFeatures
-        i = k.createInput2(oc); i.defineAsFreeMove(m_); k.add(i)
-    turn(-80); shot(o + "vanity-open.png", (2350, 2600, 1500), (800, 400, 480), ext=2100); turn(80)
+    shift(occ("Right pull-out, the"), 330); shift(occ("Left drawer, the"), 330); shift(occ("Top drawer, right"), 220); shift(occ("Big drawer"), 330); shift(occ("Drawer inside"), 260)
+    shot(o + "vanity-open.png", (2350, 2600, 1500), (800, 400, 480), ext=2100)
 except Exception as e: print("open picture:", e)
 for q in moved: q.transform2 = ac.Matrix3D.create()
 shot(o + "vanity-1.png", (2350, 2600, 1500), (800, 300, 480), ext=1900)
