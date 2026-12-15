@@ -1,12 +1,12 @@
-"""The vanity (AST-DR-021 rev 8) as two pictures, closed and open, for the big-print pages.
+"""The vanity (AST-DR-021 rev 9) as two pictures, closed and open, for the big-print pages.
    Blender -b --python tools/walk/vanity_picture.py -- <out folder> [samples]
 x along the wall from the vanity's left end, d out from the wall, z up, mm. The left end stands against the pier."""
 import bpy, bmesh, math, os, sys
 from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__)); TEX = os.path.join(HERE, "tex"); MM = 0.001
 argv = sys.argv[sys.argv.index("--") + 1:]; OUT = argv[0]; SMP = next((int(a) for a in argv[1:] if a.isdigit()), 300)
-L, D, DE, B0, B1, AX = 1524, 635, 610, 457, 1371, 914
-CLR, TOP, CTR, MID = 152, 724, 762, 546
+L, D, DE, B0, B1, AX = 1524, 628, 610, 457, 1371, 914
+CLR, TOP, CTR, MID = 152, 744, 762, 552
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -77,26 +77,27 @@ def build(open_):
         box("lb", a0, e0, z0, a1, e1, z0 + 12, PLY, .3)
         for q in ((a0, e0, a0 + 15, e1), (a1 - 15, e0, a1, e1), (a0, e0, a1, e0 + 15), (a0, e1 - 15, a1, e1)): box("ls", q[0], q[1], z0, q[2], q[3], z1, PLY, .6)
     else: box("lend", 0, 0, CLR, B0 - j, DE - 18.6, TOP, BL, .4)
-    box("lfront", j, DE - 18 + o, CLR, B0 - j, DE + o, TOP, BL, .8); rod(c - 94, DE + 30 + o, 650, c + 94, DE + 30 + o, 650, 6, CH); [rod(c + q, DE - 2 + o, 650, c + q, DE + 30 + o, 650, 5, CH) for q in (-80, 80)]
+    box("lfront", j, DE - 18 + o, CLR, B0 - j, DE + o, TOP, BL, .8); rod(c - 94, DE + 30 + o, 662, c + 94, DE + 30 + o, 662, 6, CH); [rod(c + q, DE - 2 + o, 662, c + q, DE + 30 + o, 662, 5, CH) for q in (-80, 80)]
     # right: the pull-out
     o = 400 if open_ else 0; c = (B1 + L) / 2
     if open_:                                                         # a burl shell, hollow
         box("rside", L - 18, 0, CLR, L, DE - 18.6, TOP, BL, .4); box("rtop", B1 + j, 0, TOP - 18, L - 18, DE - 18.6, TOP, BL, 0); box("rin", B1 + j, 0, CLR, B1 + 18, DE - 20, TOP - 18, PLY, .3); box("rbot", B1 + 18, 0, CLR, L - 18, DE - 20, CLR + 18, PLY, .3); box("rbk", B1 + 18, 0, CLR, L - 18, 14, TOP - 18, PLY, .3)
     else: box("rend", B1 + j, 0, CLR, L, DE - 18.6, TOP, BL, .4)
-    box("rfront", B1 + j, DE - 18 + o, CLR, L - j, DE + o, TOP, BL, .8); rod(c - 62, DE + 30 + o, 650, c + 62, DE + 30 + o, 650, 6, CH); [rod(c + q, DE - 2 + o, 650, c + q, DE + 30 + o, 650, 5, CH) for q in (-48, 48)]
+    box("rfront", B1 + j, DE - 18 + o, CLR, L - j, DE + o, TOP, BL, .8); rod(c - 62, DE + 30 + o, 662, c + 62, DE + 30 + o, 662, 6, CH); [rod(c + q, DE - 2 + o, 662, c + q, DE + 30 + o, 662, 5, CH) for q in (-48, 48)]
     if open_:
         for z in (182, 420): box("tray", B1 + 24, 60 + o, z, L - 24, DE - 18 + o, z + 14, PLY, .4); box("t1", L - 34, 60 + o, z, L - 24, DE - 18 + o, z + 62, PLY, .4); box("t0", B1 + 24, 60 + o, z, B1 + 34, DE - 18 + o, z + 62, PLY, .4); box("tb", B1 + 24, 60 + o, z, L - 24, 70 + o, z + 62, PLY, .4)
         for k, (z, hh) in enumerate([(197, 190), (197, 165), (197, 180), (435, 150), (435, 120), (435, 165)]): rod(c, 480 + o - 88 * k if k < 3 else 480 + o - 88 * (k - 3), z, c, 480 + o - 88 * (k % 3), z + hh, 27, CE)
         box("rback", B1 + 24, 60 + o, 182, L - 24, 70 + o, 640, PLY, .4)
-    # the marble bank: top with its edge folded down, two drawers, the big one
-    box("bank", B0 + 2, 0, CLR + 1, B1 - 2, D - 27, TOP - 1, DK, 0) if not open_ else carcase(B0 + 2, B1 - 2, D - 27)
-    box("slab", B0, 0, TOP + 1.5, B1, D, CTR, MB, 1.2)
+    # the marble bank: one slab on the top, 18 mm slabs on the fronts: two drawers, the big one
+    box("bank", B0 + 2, 0, CLR + 1, B1 - 2, DE - 19, TOP - 1, DK, 0) if not open_ else carcase(B0 + 2, B1 - 2, DE - 19)
+    box("slab", B0, 0, TOP, B1, D, CTR, MB, 1.0)
     ot = 230 if open_ else 0
-    box("d1", B0, D - 25, MID + j, AX - j, D, TOP - 1, MB, 1.0); box("d2", AX + j, D - 25 + ot, MID + j, B1, D + ot, TOP - 1, MB, 1.0); box("d3", B0, D - 25, CLR, B1, D, MID - j, MB, 1.0)
+    box("p1", B0, DE - 18, MID + j, AX - j, DE, TOP - 1, PLY, .3); box("p2", AX + j, DE - 18 + ot, MID + j, B1, DE + ot, TOP - 1, PLY, .3); box("p3", B0, DE - 18, CLR, B1, DE, MID - j, PLY, .3)   # the drawers' own fronts
+    box("d1", B0, DE, MID + j, AX - j, D, TOP - 1, MB, 1.0); box("d2", AX + j, DE + ot, MID + j, B1, D + ot, TOP - 1, MB, 1.0); box("d3", B0, DE, CLR, B1, D, MID - j, MB, 1.0)
     if open_:
         a0, a1 = AX + 24, B1 - 34
-        box("bx", a0, 100 + ot, MID + 20, a1, D - 25 + ot, MID + 32, PLY, .3)
-        for q in ((a0, 100, a0 + 12, D - 25), (a1 - 12, 100, a1, D - 25), (a0, 100, a1, 112)): box("bx", q[0], q[1] + ot, MID + 20, q[2], q[3] + ot, TOP - 36, PLY, .3)
+        box("bx", a0, 100 + ot, MID + 20, a1, DE + ot, MID + 32, PLY, .3)
+        for q in ((a0, 100, a0 + 12, DE), (a1 - 12, 100, a1, DE), (a0, 100, a1, 112)): box("bx", q[0], q[1] + ot, MID + 20, q[2], q[3] + ot, TOP - 36, PLY, .3)
     # the bowl and the tap
     prof = [(0.0, 4), (0.42, 4), (0.6, 9), (0.76, 20), (0.88, 38), (0.96, 62), (1, 88), (1, 102), (0.955, 102), (0.95, 88), (0.9, 62), (0.8, 40), (0.64, 24), (0.4, 15), (0.0, 13)]
     bm = bmesh.new(); n = 96; rings = [[bm.verts.new(P(AX + 203 * r * math.cos(math.tau * i / n), 254 + 203 * r * math.sin(math.tau * i / n), CTR + z - 3)) for i in range(n)] for r, z in prof[1:-1]]

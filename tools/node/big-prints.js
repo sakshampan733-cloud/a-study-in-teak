@@ -124,15 +124,15 @@ function vanity() {
     const y1 = Y(D) + 16;
     o += dH(X(0), X(AX), oy - 13, AX, { from: oy - 1, word: "to the middle of the tap" }) + dH(X(AX), X(L), oy - 13, L - AX, { from: oy - 1 });
     o += dH(X(0), X(b0), y1, b0, { from: Y(DE) + 6 }) + dH(X(b0), X(b1), y1, b1 - b0, { from: Y(D) + 1, word: "marble" }) + dH(X(b1), X(L), y1, L - b1, { from: Y(DE) + 6 });
-    o += call(X(b0), Y(DE + 13), X(b0) + 8, y1 + 16, "THE MARBLE STANDS 1 IN IN FRONT", "of the burl, on both sides");
+    o += call(X(b0), Y(DE + 13), X(b0) + 8, y1 + 16, "THE MARBLE IS ¾ IN IN FRONT", "that is just its own thickness");
     P.push(page({ n: 4, of, set, dwg, date, land: 1, title: "FROM ABOVE", sub: "Looking straight down · 5 ft wide, the sink under the tap", scale: "1:8" }, o));
   }
   { // 5 — cut through the middle, from the side
     const s = 7, ox = 62, oy = 176, X = (d) => ox + d / s, Y = (h) => oy - h / s, I = V.inner, T1 = V.slab;
     const r = (d0, h0, d1, h1, fill, sw) => RC(d0, E(h0), d1, E(h1), fill, sw), ply = COL.teakDeep, mb = COL.marble;
     let g = r(-70, 0, 0, 1040, "url(#hatB)", 0) + `<path d="M 0 0 L 0 ${E(1040)}" stroke-width="${0.8 * s}"/>`;
-    g += r(0, V.top - 100, 18, V.top - 40, ply) + r(18, V.clear + 18, 30, V.top - 18, ply) + r(0, V.clear, D - V.front - 1, V.clear + 18, ply) + r(0, V.top - 18, D - V.front - 1, V.top, ply) + r(0, V.top, D - T1, V.top + V.sub, ply);
-    g += `<path d="M 0 ${E(V.counter)} L ${D} ${E(V.counter)} L ${D} ${E(V.top)} L ${D - T1} ${E(V.top)} L ${D - T1} ${E(V.counter - T1)} L 0 ${E(V.counter - T1)} Z" fill="${mb}"/>`;
+    g += r(0, V.top - 100, 18, V.top - 40, ply) + r(18, V.clear + 18, 30, V.top - 18, ply) + r(0, V.clear, D - V.front - 1, V.clear + 18, ply) + r(0, V.top - 18, D - V.front - 1, V.top, ply);
+    g += r(0, V.top, D, V.counter, mb);
     const fr = (h0, h1) => r(D - V.front, h0 + 1, D - 18, h1 - 1, ply) + r(D - 18, h0 + 1, D, h1 - 1, mb);
     g += fr(V.top2[0], V.top2[1]) + fr(V.big[0], V.big[1]);
     g += r(92, V.top2[0] + 30, D - V.front, V.top2[1] - 36, "#fff", 0.35 * s) + r(330, V.big[0] + 30, D - V.front, V.big[0] + 42, ply) + r(330, V.big[0] + 30, 345, V.bigSide, ply);
@@ -143,7 +143,7 @@ function vanity() {
     o += chainV(ox - 15, Y, [0, V.clear, V.counter, V.counter + V.bowl.h], { from: ox - 12, words: ["off the floor", "body", "sink"], at: [null, Y(610), null] });
     o += call(X(40), Y(V.trap), 10, Y(380), "PIPE", "") + T(10, Y(380) + 7.5, dimT(V.trap, MID) + `<tspan font-size="${WORD}" font-weight="600" dx="1">up</tspan>`, { size: MID, fill: C.dim });
     const Lx = 172;
-    [[200, V.spout.h + 20, "TAP, FROM THE WALL", "", 38], [V.bowl.c + 150, V.counter + 70, "SINK, SITS ON TOP", "", 51], [D - 9, V.counter - 9, "MARBLE, FOLDED OVER THE EDGE", "top and front meet in one corner", 64],
+    [[200, V.spout.h + 20, "TAP, FROM THE WALL", "", 38], [V.bowl.c + 150, V.counter + 70, "SINK, SITS ON TOP", "", 51], [D - 9, V.counter - 9, "MARBLE, ¾ IN THICK", "laid on the box, top and front", 64],
       [D - 110, V.top2[0] + 90, "SMALL DRAWER", "one each side of the pipe", 82], [D - 49, (I.h0 + I.h1) / 2, "INNER DRAWER", "hidden: opens after the big one", 100], [D - 110, V.big[0] + 60, "BIG DRAWER", "cut round the pipe", 118],
       [9, V.top - 70, "HUNG ON THE WALL", "plywood rail and steel brackets", 136]].forEach(([d, h, a, b, y], i) => { if (i < 6) o += call(X(d), Y(h), Lx, y, a, b, { end: "left" }); });
     o += say(Lx, 138, "IT HANGS ON THE WALL", {}) + say(Lx, 143.8, "plywood rail and steel brackets behind", { size: 4.6, weight: 500, fill: C.soft });
@@ -153,18 +153,17 @@ function vanity() {
   { // 6 — the step between marble and burl, half size
     const s = 2, j = 130; let o = defs();
     { const ox = 24, oy = 46 - (DE - 100) / s, X = (x) => ox + x / s, Y = (d) => oy + d / s;
-      let g = RC(0, DE - 18, j - 2, DE, COL.burl) + RC(j - 20, DE - 92, j - 2, DE - 21, COL.burl) + RC(j, DE - 92, j + 18, D - V.front - 2, COL.teakDeep) + RC(j + 18, D - V.front, j + 130, D - 18, COL.teakDeep);
-      g += `<path d="M ${j} ${D} L ${j} ${D - V.front} L ${j + 18} ${D - V.front} L ${j + 18} ${D - 18} Z M ${j} ${D} L ${j + 18} ${D - 18} L ${j + 130} ${D - 18} L ${j + 130} ${D} Z" fill="${COL.marble}" stroke-width="${0.7 * s}"/>`;
+      let g = RC(0, DE - 18, j - 2, DE, COL.burl) + RC(j - 20, DE - 92, j - 2, DE - 21, COL.burl) + RC(j, DE - 92, j + 18, DE - 21, COL.teakDeep) + RC(j, DE - 18, j + 130, DE, COL.teakDeep) + RC(j, DE, j + 130, D, COL.marble, 0.7 * s);
       o += art(ox, oy, s, g) + line(X(0), Y(D), X(j), Y(D), `stroke="${C.mute}" stroke-width="0.4" stroke-dasharray="2 1.6"`);
       o += dV(X(0) + 8, Y(DE), Y(D), V.endBack, { side: "r", size: BIG, at: Y(D) + 10 });
-      o += say(X(2), 40, "FROM ABOVE", { size: 6 }) + call(X(45), Y(DE - 9), X(0), Y(DE) - 27, "BURL DRAWER") + call(X(j + 90), Y(D - 9), X(j + 18), Y(D) + 16, "MARBLE DRAWER", "its edge folded back,") + say(X(j + 18), Y(D) + 27.6, "so it looks solid", { size: 4.6, weight: 500, fill: C.soft }); }
+      o += say(X(2), 40, "FROM ABOVE", { size: 6 }) + call(X(45), Y(DE - 9), X(0), Y(DE) - 27, "BURL DRAWER") + call(X(j + 90), Y(D - 9), X(j + 18), Y(D) + 16, "MARBLE, ¾ IN THICK", "on the front of the drawer"); }
     { const ox = 180 - (D - 150) / s, oy = 46 + (V.counter) / s, X = (d) => ox + d / s, Y = (h) => oy - h / s, h0 = V.counter - 230;
       const r = (d0, h00, d1, h1, fill, sw) => RC(d0, E(h00), d1, E(h1), fill, sw);
-      let g = r(D - 150, h0, D, V.counter, COL.marble, 0.7 * s) + r(D - 150, V.top - 18, DE - 18, V.top, COL.burl) + r(DE - 18, h0, DE, V.top, COL.burl);
+      let g = r(D - 150, h0, D, V.counter, COL.marble, 0.7 * s) + r(D - 150, V.top, D, V.counter, COL.marble, 0.7 * s) + r(D - 150, V.top - 18, DE - 18, V.top, COL.burl) + r(DE - 18, h0, DE, V.top, COL.burl);
       o += art(ox, oy, s, g);
       o += dV(X(D) + 6, Y(V.top), Y(V.counter), V.counter - V.top, { side: "r", from: X(DE) + 1 }) + dH(X(DE), X(D), Y(h0) + 13, V.endBack, { from: Y(h0) + 1, beside: "r" });
-      o += say(X(D - 150), 40, "FROM THE SIDE", { size: 6 }) + call(X(D - 100), Y(V.top - 9), X(D - 146), Y(V.top) + 24, "BURL TOP", "lower than the marble") + say(X(D - 146), Y(V.counter) + 10, "MARBLE BEHIND", { size: 5.4, halo: 0 }); }
-    P.push(page({ n: 6, of, set, dwg, date, land: 1, title: "WHERE MARBLE MEETS BURL", sub: "The marble stands 1 in forward and 1½ in higher", scale: "half real size" }, o));
+      o += say(X(D - 150), 40, "FROM THE SIDE", { size: 6 }) + call(X(D - 100), Y(V.top - 9), X(D - 146), Y(V.top) + 24, "BURL TOP", "the top of the box") + say(X(D - 146), Y(V.counter) + 6.6, "MARBLE SLAB", { size: 5.4, halo: 0 }); }
+    P.push(page({ n: 6, of, set, dwg, date, land: 1, title: "WHERE MARBLE MEETS BURL", sub: "A flat box with marble laid on top and in front, nothing under it", scale: "half real size" }, o));
   }
   return P;
 }

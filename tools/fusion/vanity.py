@@ -1,7 +1,7 @@
-# The bathroom vanity, scheme C rev 8 (AST-DR-021), as solids: every number is the drawing's. Left end = one deep drawer, right end =
-# pull-out, marble bank between them standing 1 in proud and 1½ in taller. Fronts are full size, 2 mm apart, no borders.
-L, DD, DE, CL, TOP, CT = 1524, 635, 610, 152, 724, 762          # length, depth at the marble, at the burl ends, floor gap, box top, marble top
-B0, B1, AX, MID, SL, SUB, FR, J = 457, 1371, 914, 546, 18, 20, 25, 1     # the bank, the tap, where the two drawer rows meet, marble, ply under it, front, half a joint
+# The bathroom vanity, scheme C rev 9 (AST-DR-021), as solids: every number is the drawing's. Left end = one deep drawer, right end =
+# pull-out, one flat box, 18 marble laid on its top and front. Fronts are full size, 2 mm apart, no borders.
+L, DD, DE, CL, TOP, CT = 1524, 628, 610, 152, 744, 762          # length, depth at the marble, at the burl ends, floor gap, box top, marble top
+B0, B1, AX, MID, SL, SUB, FR, J = 457, 1371, 914, 552, 18, 0, 36, 1     # the bank, the tap, where the two drawer rows meet, marble, nothing under it, front, half a joint
 PLY, BC = 18, 254
 doc, des = newdoc()
 look(des, "burl", ["Walnut - Semigloss", "Cherry - Semigloss", "Mahogany", "Walnut"], (112, 34, 18))
@@ -23,7 +23,7 @@ def handle(c, name, x, h, l, up):
 c = comp(des, "Left drawer, the moving part")
 box(c, "LEFT DRAWER FRONT", J, DE - PLY, CL, B0 - 1 - J, DE, TOP, "burl")
 put(c, "box", cut(tbox(PLY + 13, 50, CL + 30, B0 - PLY - 15, DE - PLY, 610), tbox(PLY + 28, 65, CL + 42, B0 - PLY - 30, DE - PLY - 15, 700)), "ply")
-handle(c, "left handle", B0 / 2, 650, 160, False)
+handle(c, "left handle", B0 / 2, 662, 160, False)
 
 # ── right: the pull-out, 6 in wide: the front is fixed to its own tall narrow box ──
 c = comp(des, "Right pull-out"); x0, x1 = B1 + 2, L
@@ -34,7 +34,7 @@ box(c, "PULL-OUT FRONT", x0 + J - 1, DE - PLY, CL, x1 - J, DE, TOP, "burl")
 for n, h in (("lower tray", CL + 30), ("upper tray", 440)):
     t = tbox(a0, e0, h, a1, e1, h + 90); put(c, n, cut(t, tbox(a0 + 10, e0 + 10, h + 10, a1 - 10, e1 - 10, h + 200)), "ply")
 put(c, "pull-out frame", union(tbox(a0, e0, CL + 24, a0 + 10, e0 + 40, TOP - 60), tbox(a0, e1 - 40, CL + 24, a0 + 10, e1, TOP - 60)), "ply")
-handle(c, "pull-out handle", (x0 + x1) / 2, 650, 96, False)
+handle(c, "pull-out handle", (x0 + x1) / 2, 662, 96, False)
 
 # ── the marble bank: the box, hung on a cleat; three drawers push to open ──
 c = comp(des, "Marble bank, box")
@@ -42,15 +42,11 @@ for n, a in (("side, left", B0), ("side, right", B1 - PLY)): box(c, n, a, 0, CL,
 box(c, "bottom", B0 + PLY, 0, CL, B1 - PLY, DD - FR - 2, CL + PLY, "ply"); box(c, "top", B0 + PLY, 18, TOP - PLY, B1 - PLY, DD - FR - 2, TOP, "ply")
 box(c, "back", B0 + PLY, 18, CL + PLY, B1 - PLY, 30, TOP - PLY, "ply"); box(c, "wall cleat", B0 + PLY, 0, TOP - 100, B1 - PLY, 18, TOP - 40, "ply")
 c = comp(des, "Marble top")
-m = lambda d, h: W(B0, d, h)
-extrude(c, "marble slab, mitred", [(0, CT), (DD, CT), (DD - SL, CT - SL), (0, CT - SL)], m, W(B0, 0, 0), D(1, 0, 0), B1 - B0, "marble")
-extrude(c, "front strip, mitred", [(DD, CT), (DD, TOP + 0.5), (DD - SL, TOP + 0.5), (DD - SL, CT - SL)], m, W(B0, 0, 0), D(1, 0, 0), B1 - B0, "marble")
-box(c, "ply under the slab", B0, 0, TOP, B1, DD - SL, CT - SL, "ply")
+box(c, "marble slab", B0, 0, TOP, B1, DD, CT, "marble")
 def marble_front(c, name, x0, x1, h0, h1):
-    """a full-size front: 18 marble on 7 ply, its four edges turned back 1 in and mitred, so it reads as solid stone"""
+    """a full-size front: an 18 marble slab on the drawer's own 18 ply front"""
     x0, x1, h0, h1 = x0 + J, x1 - J, h0 + J, h1 - J
-    s = tbox(x0, DD - FR, h0, x1, DD, h1); put(c, name, cut(s, tbox(x0 + SL, DD - FR - 1, h0 + SL, x1 - SL, DD - SL, h1 - SL)), "marble")
-    box(c, name + ", ply backing", x0 + SL, DD - FR, h0 + SL, x1 - SL, DD - SL, h1 - SL, "ply")
+    box(c, name, x0, DE, h0, x1, DD, h1, "marble"); box(c, name + ", ply", x0, DE - PLY, h0, x1, DE, h1, "ply")
 def drawer(c, name, x0, x1, d0, d1, h0, h1, t, pipe=None):
     """a drawer box; `pipe` = (x0, x1, depth): notched round the waste pipe"""
     b = cut(tbox(x0, d0, h0, x1, d1, h1), tbox(x0 + t, d0 + t, h0 + 12, x1 - t, d1 - t, h1 + 50))
