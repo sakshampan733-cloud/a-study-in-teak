@@ -2,6 +2,8 @@
 //   AST-DR-048 (key "wardrobe-interiors")        the LEFT wall, L1 · L2 · L3 (L1 by the bathroom door, L3 by the mirror),
 //                                                 with detail 1, the lit back
 //   AST-DR-050 (key "wardrobe-interiors-right")  the RIGHT wall, R3 · R2 · R1 (owner, 6 Dec: the tunnel bay is drawn later, apart)
+// Rev 5, 21 Dec 2026 (owner): no door pocket in L3. The folding pair stays outside, so the inner box goes and L3 uses its full width; only the
+// drawers stand in, 3 in and an upright past the folded pair on the L2 side and past the mirror wing on the other.
 // Rev 4, 21 Dec 2026 (owner): L3 is a separate box, 2 ft 6 in wide, by the mirror wall; its drawers start past the mirror wing, with 9 in of open
 // shelves beside the mirror, and 6 in is left empty on the L2 side for the folding doors.
 // Rev 3, 6 Dec 2026: on a clean inch grid (drawers 5 / 8 / 12 in, rails 6 ft 6 in, a 4 in plinth); L2 gains a medium drawer,
@@ -16,7 +18,7 @@ window.DRAWINGS = window.DRAWINGS || {};
 
 // PLAN-START
 const WARDROBE_PLAN = {
-  "v": 1, "rev": "4 — 21 Dec 2026", "setOut": "drawings", "mouth": 2133.6,
+  "v": 1, "rev": "5 — 21 Dec 2026", "setOut": "drawings", "mouth": 2133.6,
   "widths": { "L": 948.33, "R": 939.75 },
   "bays": {
     "L1": {"label": "Linen", "note": "Blankets, bed sheets, cushions and cushion covers.", "lit": true, "edgeLed": false, "sensor": false, "fits": [
@@ -72,7 +74,7 @@ window.WARDROBE_PLAN = WARDROBE_PLAN;
   const { INK, THIN, f, text, view, chainH, chainV, labels, heading, frame, titleBlock, sheet, mmToFt } = window.DK;
   const P = window.WARDROBE_PLAN;
   const H = 2743.2, CEIL = 2768.6, S = 18, BD = 22, PL = 101.6, TOPI = H - S, HOOK = 60, SC = 20;   // 9 ft 0, 9 ft 1, a 4 in plinth
-  const MOUTH = P.mouth, DOORTOP = MOUTH - 10, DOORW = 790, PACK = 150, SIDE = 226, SIDEZ = 560;   // tunnel head; the hidden door ⅜ in under it; the space for L3's folding doors; L3's open shelves by the mirror
+  const MOUTH = P.mouth, DOORTOP = MOUTH - 10, DOORW = 790, FILL = 76.2, WING = 277.33, SIDEZ = 560;   // tunnel head; the hidden door ⅜ in under it; L3: the closed strip beside its folded doors; its drawers end this far from the mirror wall
   const ft = (mm) => mmToFt(mm);
   const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const mono = (svg) => svg.replace(/#8a3a22/g, INK);
@@ -86,11 +88,11 @@ window.WARDROBE_PLAN = WARDROBE_PLAN;
 
   function geo(id) {
     const run = id[0], W = P.widths[run], inner = W - 2 * S, tunnel = id === "R4";
-    const pack = tunnel ? inner - DOORW : id === "L3" ? PACK : 0, packSide = tunnel ? "R" : id === "L3" ? "L" : null;
-    const box = id === "L3" ? S : 0;   // L3 is a box within the carcase: its own sides, and a divider past the mirror wing
-    const x0 = S + (packSide === "L" ? pack : 0) + box, x1 = W - S - (packSide === "R" ? pack : 0) - box, xd = box ? x1 - SIDE - S : x1, lit = P.bays[id].lit && !tunnel;
-    return { id, W, inner, pack, packSide, x0, x1, xd, box, usable: x1 - x0, tunnel, lit, floor: tunnel ? 0 : PL,
-      depth: box ? 584 : tunnel ? 260 : 686 - 22 - (lit ? 58 : 0) - 4 };
+    const pack = tunnel ? inner - DOORW : 0, packSide = tunnel ? "R" : null;
+    const box = id === "L3";   // L3: an upright each side of its drawers, clear of the folded doors and of the mirror wing
+    const x0 = S, x1 = W - S - pack, xl = box ? x0 + FILL + S : x0, xd = box ? W - WING : x1, side = x1 - xd - S, lit = P.bays[id].lit && !tunnel;
+    return { id, W, inner, pack, packSide, x0, x1, xl, xd, side, box, usable: x1 - x0, tunnel, lit, floor: tunnel ? 0 : PL,
+      depth: tunnel ? 260 : 686 - 22 - (lit ? 58 : 0) - 4 };
   }
   function rnd(seed) { let s = 0; for (const c of seed) s = (s * 31 + c.charCodeAt(0)) | 0; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
 
@@ -120,12 +122,12 @@ window.WARDROBE_PLAN = WARDROBE_PLAN;
     if (!g.tunnel) o += R(S, 0, g.W - S, PL, 0.35) + L(S + 30, 0, S + 30, PL - 30, 0.13, thin) + L(g.W - S - 30, 0, g.W - S - 30, PL - 30, 0.13, thin) + L(S + 30, PL - 30, g.W - S - 30, PL - 30, 0.13, thin);
     o += R(0, 0, g.W, H, 0.6);
     const fits = B.fits.slice().sort((a, b) => a.z - b.z);
-    if (g.box) {   // the inner box's sides, the divider, and one adjustable shelf beside the mirror
+    if (g.box) {   // the closed strip and the two uprights beside the drawers, and one adjustable shelf beside the mirror
       const zt = fits.find((q) => q.type === "display").z;
-      o += R(g.x0 - S, PL, g.x0, TOPI, 0.35, white) + R(g.x1, PL, g.x1 + S, TOPI, 0.35, white) + R(g.xd, PL, g.xd + S, zt, 0.35, white) + R(g.xd + S, SIDEZ, g.x1, SIDEZ + BD, 0.35, white);
+      o += R(g.x0, PL, g.xl - S, zt, 0.25, white) + R(g.xl - S, PL, g.xl, zt, 0.35, white) + R(g.xd, PL, g.xd + S, zt, 0.35, white) + R(g.xd + S, SIDEZ, g.x1, SIDEZ + BD, 0.35, white);
     }
     fits.forEach((ft_) => {
-      const x0 = g.x0, x1 = ft_.type === "drawer" ? g.xd : g.x1, w = x1 - x0, z = ft_.z, h = ft_.h, top = z + h, cx = (x0 + x1) / 2;
+      const x0 = ft_.type === "drawer" ? g.xl : g.x0, x1 = ft_.type === "drawer" ? g.xd : g.x1, w = x1 - x0, z = ft_.z, h = ft_.h, top = z + h, cx = (x0 + x1) / 2;
       switch (ft_.type) {
         case "loft": {
           o += R(x0, z, x1, z + BD, 0.4, white);
@@ -236,7 +238,7 @@ window.WARDROBE_PLAN = WARDROBE_PLAN;
     // widths
     const fy = PY(0);
     s += chainH([PX(0), PX(g.W)], fy + 5, [`${Math.round(g.W)} BAY`], { from: fy + 1, size: 1.75 });
-    if (g.box) s += chainH([PX(S), PX(g.x0 - S), PX(g.x1 + S)], fy + 11, [`${PACK}`, `${Math.round(g.x1 - g.x0 + 2 * S)} INNER BOX`], { from: fy + 7, size: 1.75 });
+    if (g.box) s += chainH([PX(g.x0), PX(g.xl), PX(g.xd), PX(g.x1)], fy + 11, [`${Math.round(g.xl - g.x0)}`, `${Math.round(g.xd - g.xl)} DRAWERS`, `${Math.round(g.x1 - g.xd)}`], { from: fy + 7, size: 1.75 });
     else s += chainH([PX(g.x0), PX(g.x1)], fy + 11, [g.tunnel ? `${Math.round(g.usable)} DOOR SHELVES` : `${Math.round(g.usable)} ${g.pack ? "CLEAR" : "INSIDE"}`], { from: fy + 7, size: 1.75 });
     // labels, right of the bay
     const LB = labels(PX(g.W) + 7, "right", top + 6, fy - 1, { size: 2.05, size2: 1.7, size3: 1.55, bold: true, gap: 1.5, land: 5 });
@@ -261,7 +263,8 @@ window.WARDROBE_PLAN = WARDROBE_PLAN;
       else LB.add(ax, ay, nameOf(x), spec);
     });
     if (g.tunnel) LB.add(PX(g.x0 + 60), PY(260), "THE HIDDEN DOOR", "PUSH TO OPEN", `${ft(DOORTOP)} HIGH · TUNNEL BEHIND`);
-    if (g.box) LB.add(PX(g.xd + S + SIDE / 2), PY(SIDEZ - 90), "OPEN SHELVES", "BESIDE THE MIRROR", `${ft(SIDE)} WIDE · ONE SHELF MOVES`);
+    if (g.box) LB.add(PX(g.xd + S + g.side / 2), PY(SIDEZ - 90), "OPEN SHELVES", "BESIDE THE MIRROR", `${ft(g.side)} WIDE · ONE SHELF MOVES`);
+    if (g.box) LB.add(PX(g.x0 + FILL / 2), PY(150), "CLOSED STRIP", `${ft(FILL)} WIDE`, "THE FOLDED DOORS STAND HERE");
     s += LB.draw();
     // under the bay
     const lines = [
@@ -323,7 +326,7 @@ window.WARDROBE_PLAN = WARDROBE_PLAN;
    "for both runs. L3 has none: its display has its",
    "own LED strip, and the door edge is lit."]
     .forEach((n, i) => (out += text(306, 146 + i * 3.9, n, { size: 1.72 })));
-  out += heading(18, 205, "NOTES", "LEFT WALL · REVISION 4", 278);
+  out += heading(18, 205, "NOTES", "LEFT WALL · REVISION 5", 278);
   notes(18, 215, [
     ["The owner's own layout (planner, 21 Nov; changes 6 Dec), set on a clean inch grid:",
      "   drawer fronts in three sizes — SMALL 5\", MEDIUM 8\", LARGE 12\" — each can move ½\"",
@@ -333,16 +336,16 @@ window.WARDROBE_PLAN = WARDROBE_PLAN;
      "6 Dec: L2 has a medium drawer over its large one; L3's boot space is now a large drawer.",
      "Each bay is 3'-1⅜\" wide, 9'-0\" high and 2'-3\" deep on a 4\" plinth; inside, 2'-11⅞\"",
      "   × 1'-11¾\" with the lit back. The loft above is one open space, from a step stool."],
-    ["21 Dec: L3's inside is a separate box, 2'-6\" wide, 1'-11\" deep and 3\" behind the doors, by",
-     "   the mirror wall. Its drawers (1'-7\") clear the mirror wing; 6\" by L2 stays empty for the",
-     "   folding doors. Do not fix the box before the door mechanism's drawing is in.",
+    ["21 Dec: no door pocket in L3. Its doors fold out and stay outside, by L2, so the shelves run",
+     "   the full width. Its drawers (1'-10\") start past a 3\" closed strip and an upright, clear of",
+     "   the folded doors, and stop short of the mirror wing. Check against the door fitting's sheet.",
      "Heights are from the finished floor to the underside of each piece.",
      "Rails, drawers and boards are the same on the right wall: AST-DR-050.",
      "Cupboard names confirmed by the owner (21 Nov): linen, suits and long clothes,",
      "   the perfume display.",
      "TO CONFIRM — what goes in L2's and L3's drawers; L1's are named from the brief."]], 140);
   out += titleBlock({ title: "WARDROBE INTERIORS", sub: "Left wall, L1 to L3 · doors off · the lit back", date: "21.12.2026",
-    rev: "4 — L3: inner box, drawers clear of the mirror, open shelves beside it", dwg: "AST-DR-048", scale: "1:20 AND 1:5 @ A3" });
+    rev: "5 — L3: no door pocket, full-width shelves, wider drawers", dwg: "AST-DR-048", scale: "1:20 AND 1:5 @ A3" });
   window.DRAWINGS["wardrobe-interiors"] = { title: "Wardrobe interiors — left wall · AST-DR-048", svg: mono(sheet(out)) };
 
   // ═══ AST-DR-050 — the right wall ═══

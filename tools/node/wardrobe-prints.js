@@ -21,7 +21,7 @@ const P = window.WARDROBE_PLAN;
 
 // ── the cupboards, mm, z up from the floor (as drawings/wardrobe-interiors.js) ──
 const H = 2743.2, CEIL = 2768.6, S = 18, BD = 22, PL = 101.6, TOPI = H - S, HOOK = 60, SC = 12;
-const MOUTH = P.mouth, DOORTOP = MOUTH - 10, DOORW = 790, PACK = 150, SIDE = 226, SIDEZ = 560;
+const MOUTH = P.mouth, DOORTOP = MOUTH - 10, DOORW = 790, FILL = 76.2, WING = 277.33, SIDEZ = 560;
 const BAYS = { L: ["L1", "L2", "L3"], R: ["R3", "R2", "R1"] };   // as you face each wall
 const WHERE = { L1: "Left wall · by the bathroom door", L2: "Left wall · the middle", L3: "Left wall · by the mirror",
   R1: "Right wall · by the bedroom wall", R2: "Right wall · second from the bedroom", R3: "Right wall · third from the bedroom",
@@ -32,16 +32,16 @@ const DWG = { L: "AST-DR-048", R: "AST-DR-050" };
 // ── a bay's geometry and pieces ──
 function geo(id) {
   const W = P.widths[id[0]], inner = W - 2 * S, tunnel = id === "R4";
-  const pack = tunnel ? inner - DOORW : id === "L3" ? PACK : 0, packSide = tunnel ? "R" : id === "L3" ? "L" : null;
-  const box = id === "L3" ? S : 0;   // L3 is a box within the carcase: its own sides, and a divider past the mirror wing
-  const x0 = S + (packSide === "L" ? pack : 0) + box, x1 = W - S - (packSide === "R" ? pack : 0) - box, xd = box ? x1 - SIDE - S : x1, B = P.bays[id], lit = B.lit && !tunnel;
+  const pack = tunnel ? inner - DOORW : 0, packSide = tunnel ? "R" : null;
+  const box = id === "L3";   // L3: an upright each side of its drawers, clear of the folded doors and of the mirror wing
+  const x0 = S, x1 = W - S - pack, xl = box ? x0 + FILL + S : x0, xd = box ? W - WING : x1, side = x1 - xd - S, B = P.bays[id], lit = B.lit && !tunnel;
   const fits = B.fits.slice().sort((a, b) => a.z - b.z), loft = fits.find((x) => x.type === "loft");
   const floor = tunnel ? 0 : PL, gaps = [];
   let cur = floor;
   fits.forEach((x) => { if (x.z > cur + 1) gaps.push([cur, x.z]); cur = Math.max(cur, x.z + x.h); });
   if (TOPI > cur + 1) gaps.push([cur, TOPI]);
-  return { id, B, W, inner, pack, packSide, x0, x1, xd, box, usable: x1 - x0, tunnel, lit, floor, fits, loft, gaps,
-    depth: box ? 584 : tunnel ? 260 : 686 - 22 - (lit ? 58 : 0) - 4 };
+  return { id, B, W, inner, pack, packSide, x0, x1, xl, xd, side, box, usable: x1 - x0, tunnel, lit, floor, fits, loft, gaps,
+    depth: tunnel ? 260 : 686 - 22 - (lit ? 58 : 0) - 4 };
 }
 const isTop = (x) => x.type === "shelf" && /^top of/.test(x.label);
 function nameOf(x) {
@@ -72,13 +72,13 @@ function art(g, bx, fy, opt = {}) {
     for (let yy = y0p - (x1p - x0p); yy < y1p; yy += 3.2) o += line(x0p, yy + (x1p - x0p), x1p, yy, "");
     o += `</g>` + R(px, z0, px + g.pack, TOPI, `fill="none" stroke="${C.soft}" stroke-width="0.3"`);
   }
-  if (g.box) {   // L3's inner box: its sides, the divider past the mirror wing, one adjustable shelf beside the mirror
+  if (g.box) {   // L3: the closed strip and the uprights beside its drawers, one adjustable shelf beside the mirror
     const zt = g.fits.find((q) => q.type === "display").z, bd = fs_(C.board, C.boardEdge, 0.3);
-    o += R(g.x0 - S, PL, g.x0, TOPI, bd) + R(g.x1, PL, g.x1 + S, TOPI, bd) + R(g.xd, PL, g.xd + S, zt, bd) + R(g.xd + S, SIDEZ, g.x1, SIDEZ + BD, bd);
-    [(PL + SIDEZ) / 2, (SIDEZ + zt) / 2].forEach((z) => (o += T(X(g.xd + S + SIDE / 2) + 1.2, Y(z), "OPEN", { size: 3.4, anchor: "middle", weight: 700, fill: C.soft, rot: -90 })));
+    o += R(g.x0, PL, g.xl - S, zt, bd) + R(g.xl - S, PL, g.xl, zt, bd) + R(g.xd, PL, g.xd + S, zt, bd) + R(g.xd + S, SIDEZ, g.x1, SIDEZ + BD, bd);
+    [(PL + SIDEZ) / 2, (SIDEZ + zt) / 2].forEach((z) => (o += T(X(g.xd + S + g.side / 2) + 1.2, Y(z), "OPEN", { size: 3.4, anchor: "middle", weight: 700, fill: C.soft, rot: -90 })));
   }
   g.fits.forEach((x) => {
-    const x0 = g.x0, x1 = x.type === "drawer" ? g.xd : g.x1, w = x1 - x0, z = x.z, h = x.h, top = z + h, cx = (x0 + x1) / 2;
+    const x0 = x.type === "drawer" ? g.xl : g.x0, x1 = x.type === "drawer" ? g.xd : g.x1, w = x1 - x0, z = x.z, h = x.h, top = z + h, cx = (x0 + x1) / 2;
     switch (x.type) {
       case "loft": {
         o += R(x0, z + BD, x1, TOPI, `fill="${C.loft}"`);
@@ -214,7 +214,7 @@ const specPlain = (spec) => spec.map((p) => p.map((v) => (typeof v === "number" 
 const KEY = { drawer: ["Drawer front", C.drawer, C.ink], board: ["Shelf · board ⅞ in", C.board, C.boardEdge], hang: ["Hanging", C.hang, C.clothEdge],
   display: ["Lit display", C.display, C.led], shoes: ["Shoes", C.shoe, C.shoe], loft: ["Loft", C.loft, C.loftEdge], door: ["Hidden door", C.door, C.doorEdge],
   pack: ["Empty, for the doors", C.pack, C.soft], carc: ["Carcase", C.carc, C.ink] };
-const LEGEND_FOR = { L: ["drawer", "board", "hang", "display", "loft", "pack", "carc"], R: ["drawer", "board", "hang", "shoes", "loft", "carc"] };
+const LEGEND_FOR = { L: ["drawer", "board", "hang", "display", "loft", "carc"], R: ["drawer", "board", "hang", "shoes", "loft", "carc"] };
 function legend(x, y, cols, cw, size, run) {
   return LEGEND_FOR[run].map((k) => KEY[k]).map(([t, fill, st], i) => {
     const cx = x + (i % cols) * cw, cy = y + Math.floor(i / cols) * (size * 1.9);
@@ -244,11 +244,11 @@ function pageA4(id, n, of) {
   // dimensions
   s += chainV(g, bx - 4, fy, { size: 4.2 });
   s += chainOverall(g, 13, fy, 4);
-  if (g.box) s += T(BX(g.W / 2), fy + 14.6, "Box " + dimT(g.x1 - g.x0 + 2 * S, 3.6) + " · empty " + dimT(PACK, 3.6) + " · drawers " + dimT(g.xd - g.x0, 3.6), { size: 3.6, anchor: "middle", fill: C.dim, weight: 600 });
+  if (g.box) s += T(BX(g.W / 2), fy + 14.6, "Drawers " + dimT(g.xd - g.xl, 3.6) + " · closed strip " + dimT(FILL, 3.6), { size: 3.6, anchor: "middle", fill: C.dim, weight: 600 });
   s += chainH(BX(0), BX(g.W), fy + 8, g.W, "BAY", 4.2) + scaleBar(142, fy + 5.5, 2);
   // callouts, right of the bay
   const items = g.fits.map((x) => ({ x, ay: BY(x.z + x.h / 2), ax: BX(x.type === "drawer" ? g.xd : g.x1), ...about(g, x) }));
-  if (g.box) items.push({ ay: BY(SIDEZ + 60), ax: BX(g.xd + S + SIDE / 2), name: "OPEN SHELVES", pur: "Beside the mirror, no drawers", spec: [[SIDE, " wide"], ["one shelf moves"]] });
+  if (g.box) items.push({ ay: BY(SIDEZ + 60), ax: BX(g.xd + S + g.side / 2), name: "OPEN SHELVES", pur: "Beside the mirror, no drawers", spec: [[g.side, " wide"], ["one shelf moves"]] });
   if (g.tunnel) items.push({ ay: BY(170), name: "THE HIDDEN DOOR", pur: "Push to open — the tunnel behind", spec: [[DOORTOP, " high"], ["⅜ in under the head"]] });
   items.forEach((it) => (it.h = 5.2 + (it.pur ? 4.6 : 0) + 4.4));
   items.sort((a, b) => a.ay - b.ay);
@@ -289,8 +289,8 @@ function pageA3(run, n, of) {
     s += T(bx + 13, ceilY - 3.9, esc(g.B.label.toUpperCase()), { size: 5, weight: 700, cond: true, ls: 0.15 });
     s += art(g, bx, fy, { topPulls: true });
     // what each piece is, written on it
-    const label = (zA, zB, l1, l2, back, xR = g.x1) => {
-      const ph2 = (zB - zA) / SC, cxp = BX((g.x0 + xR) / 2), cy = BY((zA + zB) / 2);
+    const label = (zA, zB, l1, l2, back, xR = g.x1, xL = g.x0) => {
+      const ph2 = (zB - zA) / SC, cxp = BX((xL + xR) / 2), cy = BY((zA + zB) / 2);
       const two = l2 && ph2 >= 11.5, s1 = Math.min(4.1, Math.max(2.8, ph2 * 0.42)), s2 = 3.3;
       let o = "";
       if (back) { const bw = Math.max(tw(l1.plain, s1, 0.6), two ? tw(l2.plain, s2, 0.58) : 0) + 4, bh = two ? s1 + s2 + 3.2 : s1 + 2.2;
@@ -302,7 +302,7 @@ function pageA3(run, n, of) {
     const L = (t) => ({ html: esc(t), plain: t });
     g.fits.forEach((x) => {
       const a = about(g, x);
-      if (x.type === "drawer") s += label(x.z + 4, x.z + x.h - 42, L(a.name), { html: specT([[x.h, " front"], [x.z, " up"]], 3.3), plain: specPlain([[x.h, " front"], [x.z, " up"]]) }, false, g.xd);
+      if (x.type === "drawer") s += label(x.z + 4, x.z + x.h - 42, L(a.name), { html: specT([[x.h, " front"], [x.z, " up"]], 3.3), plain: specPlain([[x.h, " front"], [x.z, " up"]]) }, false, g.xd, g.xl);
       else if (x.type === "longHang" || x.type === "shortHang") s += label(x.z + x.h * 0.35, x.z + x.h * 0.65, L(a.name + (a.pur ? " — " + a.pur.toUpperCase() : "")), { html: specT(a.spec, 3.3), plain: specPlain(a.spec) }, true);
       else if (x.type === "trouser" || x.type === "shoeRack") s += label(x.z + x.h * 0.35, x.z + x.h * 0.65, L(a.name), { html: specT(a.spec, 3.3), plain: specPlain(a.spec) }, true);
       else if (x.type === "display") s += label(x.z + x.h - 330, x.z + x.h - 40, L(a.name + (a.pur ? " — " + a.pur.toUpperCase() : "")), { html: specT(a.spec, 3.3), plain: specPlain(a.spec) }, true);
@@ -330,14 +330,14 @@ function pageA3(run, n, of) {
      ["Rail", 78 * IN, " up"], ["Loft shelf", 86 * IN, " up"], ["Plinth", PL, " high"], ["Bay", H, " high · 2 ft 3 in deep"]]
       .forEach(([t, mm, w], i) => (s += T(cx, 61 + i * 6.6, esc(t), { size: 3.9, weight: 600 }) + T(cx + 37, 61 + i * 6.6, dimT(mm, 3.9) + `<tspan font-weight="500" fill="${C.soft}" font-size="3.3">${esc(w)}</tspan>`, { size: 3.9, fill: C.dim })));
     s += T(cx, 122, "NOTES", { size: 5.2, weight: 700, cond: true, ls: 0.3 }) + line(cx, 124, 408, 124, `stroke="${C.ink}" stroke-width="0.4"`);
-    const NOTES = run === "L" ? ["21 Dec: L3's inside is a separate box, 2 ft 6 in",
-      "wide. Its drawers clear the mirror; open",
-      "shelves fill the space beside it.",
+    const NOTES = run === "L" ? ["21 Dec: L3 has no door pocket. Its doors stay",
+      "outside; its drawers clear them and the mirror,",
+      "with open shelves beside the mirror.",
       "Every shelf space in a cupboard is equal.",
       "Drawers soft-close, full-extension; shelves",
       "adjustable on pins; the board over a drawer",
       "stack is fixed, so hems and drawers clear it.",
-      "6 in of L3, by L2, stays empty for the doors.",
+      "L3: a 3 in strip by L2 is closed off, no drawers.",
       "The lit back takes 2¼ in off the depth.",
       "Each cupboard has its own A4 page."]
       : ["R1 is all shoes: ten sloped shelves with",
