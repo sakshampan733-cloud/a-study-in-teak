@@ -45,8 +45,8 @@ if on("detail"):
     if m:                                                                # a linen shade: threads show against the bulb
         o = m.add("TexCoord").outputs["Object"]; sp = m.add("SeparateXYZ", {0: o}); an = m.math("ARCTAN2", sp.outputs[1], sp.outputs[0]); uv = m.add("CombineXYZ", {0: an, 1: sp.outputs[2]}).outputs[0]
         h = m.math("MULTIPLY", m.math("ADD", m.noise(uv, (75, 90, 1)), m.noise(uv, (6, 1500, 1))), .5)
-        for n in m.kind("BSDF_TRANSLUCENT"): m.tone(n.inputs["Color"], h, .62, 1.0, .36, .62)
-        for n in m.kind("BSDF_PRINCIPLED"): m.tone(n.inputs["Base Color"], h, .80, 1.1, .36, .62); n.inputs["Emission Strength"].default_value *= .85
+        for n in m.kind("BSDF_TRANSLUCENT"): m.tone(n.inputs["Color"], h, .88, 1.06, .36, .62)
+        for n in m.kind("BSDF_PRINCIPLED"): m.tone(n.inputs["Base Color"], h, .90, 1.06, .36, .62)
     m = M("headboard_finish")
     if m: o = m.add("TexCoord").outputs["Object"]; h = m.noise(o, (420, 420, 420), 3); m.relief(h, .0004, .6); m.relief(m.noise(o, (9, 9, 9), 3), .003, .35); [m.tone(p.inputs["Base Color"], m.noise(o, (60, 60, 60), 5), .92, 1.08) for p in m.kind("BSDF_PRINCIPLED")]
     m = M("hy_pages")
@@ -64,4 +64,6 @@ if on("clean"):
     import math as ma
     l = bpy.data.lights.new("hy_sheerlight", "AREA"); l.shape = "RECTANGLE"; l.size, l.size_y = 1.199, 1.592; l.energy = 39; l.color = (.833, .872, 1)
     q = bpy.data.objects.new("hy_sheerlight", l); sc.collection.objects.link(q); q.location = (3.9315, -.006, 1.538); q.rotation_euler = (-ma.pi / 2, 0, 0); q.visible_camera = q.visible_glossy = q.visible_transmission = False
-    m = bpy.data.materials["hy_sheer"]; when(m, "Is Diffuse Ray", None, black(m))
+    m = bpy.data.materials["hy_sheer"]; mx = when(m, "Is Diffuse Ray", None, black(m)); nt = m.node_tree; N = nt.nodes.new; K = nt.links.new      # only for the room at large: the reveal and the frame behind it still see the cloth itself
+    lp = N("ShaderNodeLightPath"); ge = N("ShaderNodeNewGeometry"); sx = N("ShaderNodeSeparateXYZ"); K(ge.outputs["Incoming"], sx.inputs[0]); lt = N("ShaderNodeMath"); lt.operation = "LESS_THAN"; lt.inputs[1].default_value = 0; K(sx.outputs[1], lt.inputs[0])
+    a_ = N("ShaderNodeMath"); a_.operation = "MULTIPLY"; K(lp.outputs["Is Diffuse Ray"], a_.inputs[0]); K(lt.outputs[0], a_.inputs[1]); fa = N("ShaderNodeMath"); fa.operation = "GREATER_THAN"; fa.inputs[1].default_value = .15; K(lp.outputs["Ray Length"], fa.inputs[0]); b_ = N("ShaderNodeMath"); b_.operation = "MULTIPLY"; K(a_.outputs[0], b_.inputs[0]); K(fa.outputs[0], b_.inputs[1]); K(b_.outputs[0], mx.inputs[0])      # and its folds see each other
